@@ -1,3 +1,5 @@
+
+100%
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
@@ -152,6 +154,7 @@
 
       <div class="flex flex-wrap items-center gap-2 no-print">
         <span id="syncStatus" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rafain-surface border border-rafain-border text-stone-300">💾 Local (Demo)</span>
+        <button id="btnSaveCloud" type="button" onclick="saveAndSyncCloud()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/50 transition">💾 Salvar</button>
         <span id="modeBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rafain-surface border border-rafain-border text-stone-300">👁️ Modo Visualização</span>
         <button id="btnDevToggle" type="button" onclick="openDevLogin()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rafain-surface hover:bg-stone-800 text-rafain-gold border border-rafain-gold/30 transition">🔒 Login Dev</button>
         <button id="btnDevLogout" type="button" onclick="logoutDev()" class="dev-only-inline px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/40 transition">Sair do Dev</button>
@@ -640,7 +643,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (!parsed.gasUrl) parsed.gasUrl = 'https://script.google.com/macros/s/AKfycbz74zM1zbNgXpjDKn5fMmrVYZLJQmCco2pfEX4hcKL--WRvdUIGXSW_SXojm0G_GNz6/exec';
-          seedDecemberFixedFolgas(parsed);
+          if (!parsed.folgas || !Object.keys(parsed.folgas).some(k => k.startsWith('2026-12-'))) seedDecemberFixedFolgas(parsed);
           return parsed;
         }
       } catch (e) {}
@@ -664,9 +667,14 @@
       setTimeout(() => el.remove(), 3200);
     }
 
-    function saveState(autoSync = true) {
+    function saveState(autoSync = false) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (autoSync && state.gasUrl) syncToCloud(true);
+      if (autoSync && state.gasUrl) syncToCloud(false);
+    }
+    async function saveAndSyncCloud() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!state.gasUrl) { showToast('Salvo Local', 'Alterações salvas no navegador (sem URL do Sheets).', 'info'); return; }
+      await syncToCloud(false);
     }
 
     document.querySelectorAll('nav.tabs button').forEach(btn => {
@@ -974,10 +982,25 @@
       return tail;
     }
 
+    function getCarryoverWeekDays(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const prevDate = new Date(y, m - 2, 1);
+      const pYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+      const prevDays = getMonthDays(pYm);
+      // Pega os últimos dias de dezembro desde a última segunda-feira (ou até 10 dias para trás)
+      const tail = prevDays.slice(-10);
+      let lastMonIdx = -1;
+      for (let i = tail.length - 1; i >= 0; i--) {
+        if (tail[i].dow === 1) { lastMonIdx = i; break; }
+      }
+      return lastMonIdx >= 0 ? tail.slice(lastMonIdx) : prevDays.slice(-4);
+    }
+
     function generateMonthAuto() {
       const ym = document.getElementById('monthPicker').value;
       if (ym === '2026-12') return alert('Dezembro/2026 está travado (escala fechada). Avance para Janeiro/2027.');
       const days = getMonthDays(ym);
+      // Limpa apenas X / EX / XEX do mês alvo; preserva FE e X_FORA
       days.forEach(dy => {
         const curMap = state.folgas[dy.dateStr] || {};
         const kept = {};
@@ -988,43 +1011,63 @@
         else delete state.folgas[dy.dateStr];
       });
 
-      const prevTail = getPrevMonthTailDays(ym); // ex: 28, 29, 30, 31 de dez/2026
-      const combined = [...prevTail, ...days];
+      const prevTail = getCarryoverWeekDays(ym); // ex: seg 28/12 até qui 31/12
+      const firstJanBlock = days.filter(d => d.dateStr <= `${ym}-03`); // sex 01, sab 02, dom 03 fecham a semana de 28/12
+      const active = [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+      // 1. Fechar a semana de transição (Seg 28/12 -> Dom 03/01) respeitando rigorosamente o que já folgou no fim de dezembro
+      active.forEach(c => {
+        const decOffCount = prevTail.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
+        let needed = Math.max(0, 2 - decOffCount);
+        const cands = firstJanBlock.filter(d => !getDefaultDayConfig(d.dateStr).bloqueado && !getFolgaStatus(d.dateStr, c.id));
+        // Prioriza folgaPri/folgaSec se ainda precisar
+        [c.folgaPri, c.folgaSec].forEach(pref => {
+          if (needed <= 0) return;
+          const dy = cands.find(x => x.dow === DIAS_MAP[pref] && !getFolgaStatus(x.dateStr, c.id) && canGiveDayOffByRole(x.dateStr, c));
+          if (dy) {
+            state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
+            state.folgas[dy.dateStr][c.id] = 'X';
+            needed--;
+          }
+        });
+        while (needed > 0) {
+          const cand = cands
+            .filter(x => !getFolgaStatus(x.dateStr, c.id))
+            .sort((a,b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno))
+            .find(x => canGiveDayOffByRole(x.dateStr, c)) || cands.find(x => !getFolgaStatus(x.dateStr, c.id));
+          if (!cand) break;
+          state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
+          state.folgas[cand.dateStr][c.id] = 'X';
+          needed--;
+        }
+      });
+
+      // 2. Semanas completas (Seg -> Dom) dentro do mês
+      const remainingDays = days.filter(d => d.dateStr > `${ym}-03`);
       const weeks = [];
       let cur = [];
-      combined.forEach(dy => {
+      remainingDays.forEach(dy => {
         cur.push(dy);
-        if (dy.dow === 6) { weeks.push(cur); cur = []; }
+        if (dy.dow === 0) { weeks.push(cur); cur = []; }
       });
       if (cur.length) weeks.push(cur);
 
-      const saturdays = days.filter(d => d.dow === 6 && !getDefaultDayConfig(d.dateStr).bloqueado);
-      const sundays = days.filter(d => d.dow === 0 && !getDefaultDayConfig(d.dateStr).bloqueado);
-      const active = [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-
-      // 1. Fechar cada semana Dom→Sáb respeitando o que já veio do mês anterior
       weeks.forEach(week => {
-        const monthDaysInWeek = week.filter(d => d.dateStr.startsWith(ym + '-'));
-        if (!monthDaysInWeek.length) return;
         active.forEach(c => {
-          const existingOff = week.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
-          let assigned = existingOff;
+          let assigned = week.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
           [c.folgaPri, c.folgaSec].forEach(pref => {
             if (assigned >= 2) return;
-            const dy = monthDaysInWeek.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id));
-            if (dy && canGiveDayOffByRole(dy.dateStr, c) && countOffOnDate(dy.dateStr, c.turno) < (c.turno === 'NOTURNO' ? 2 : 3)) {
+            const dy = week.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id) && canGiveDayOffByRole(x.dateStr, c));
+            if (dy) {
               state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
               state.folgas[dy.dateStr][c.id] = 'X';
               assigned++;
             }
           });
           while (assigned < 2) {
-            const cands = monthDaysInWeek
-              .filter(x => !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id))
-              .sort((a, b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno));
-            const cand = cands.find(x => canGiveDayOffByRole(x.dateStr, c) && countOffOnDate(x.dateStr, c.turno) < (c.turno === 'NOTURNO' ? 2 : 3))
-              || cands.find(x => !hasConflictOff(x.dateStr, c.id))
-              || cands[0];
+            const cands = week.filter(x => !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id))
+              .sort((a,b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno));
+            const cand = cands.find(x => canGiveDayOffByRole(x.dateStr, c)) || cands[0];
             if (!cand) break;
             state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
             state.folgas[cand.dateStr][c.id] = 'X';
@@ -1033,52 +1076,42 @@
         });
       });
 
-      // 2. Garantir 1 domingo de folga no mês por colaborador (sem conflito de churrasqueiros/preparadores)
+      // 3. Garantir ESTRITAMENTE 1 domingo de folga no mês por colaborador (balanceado entre todos os domingos)
+      const sundays = days.filter(d => d.dow === 0 && !getDefaultDayConfig(d.dateStr).bloqueado);
       if (sundays.length) {
+        const sunCountByColab = {};
+        active.forEach(c => {
+          const sunOffs = sundays.filter(s => isOnFolga(s.dateStr, c.id));
+          // Se já tiver mais de 1 domingo (ex: Mervin/Willian), remove os excedentes
+          if (sunOffs.length > 1) {
+            sunOffs.slice(1).forEach(s => {
+              if (state.folgas[s.dateStr]) delete state.folgas[s.dateStr][c.id];
+            });
+          }
+          sunCountByColab[c.id] = sundays.filter(s => isOnFolga(s.dateStr, c.id)).length;
+        });
+
         const sunLoad = {};
         sundays.forEach(s => { sunLoad[s.dateStr] = countOffOnDate(s.dateStr); });
 
         active.forEach(c => {
-          if (sundays.some(s => isOnFolga(s.dateStr, c.id))) return;
-          const sortedSuns = [...sundays].sort((a, b) => (sunLoad[a.dateStr] || 0) - (sunLoad[b.dateStr] || 0));
-          const targetSun = sortedSuns.find(s => canGiveDayOffByRole(s.dateStr, c) && countOffOnDate(s.dateStr, c.turno) < (c.turno === 'NOTURNO' ? 2 : 3));
+          if (sunCountByColab[c.id] >= 1) return;
+          const sortedSuns = [...sundays].sort((a,b) => (sunLoad[a.dateStr]||0) - (sunLoad[b.dateStr]||0));
+          const targetSun = sortedSuns.find(s => canGiveDayOffByRole(s.dateStr, c));
           if (!targetSun) return;
-
-          const offDays = days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== DIAS_MAP[c.folgaPri]);
-          const replaceable = offDays.sort((a, b) => countOffOnDate(b.dateStr, c.turno) - countOffOnDate(a.dateStr, c.turno))[0];
+          const offDays = days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== 0);
+          const replaceable = offDays.sort((a,b) => countOffOnDate(b.dateStr, c.turno) - countOffOnDate(a.dateStr, c.turno))[0];
           if (!replaceable) return;
-
           delete state.folgas[replaceable.dateStr][c.id];
           state.folgas[targetSun.dateStr] = state.folgas[targetSun.dateStr] || {};
           state.folgas[targetSun.dateStr][c.id] = 'X';
-          sunLoad[targetSun.dateStr] = (sunLoad[targetSun.dateStr] || 0) + 1;
+          sunLoad[targetSun.dateStr] = (sunLoad[targetSun.dateStr]||0) + 1;
+          sunCountByColab[c.id] = 1;
         });
       }
 
-      // 3. Balancear buracos grandes (> 6 dias sem folga) movendo folga secundária para sábado/dia menos cheio
-      active.forEach(c => {
-        const allDays = [...prevTail.slice(-3), ...days];
-        const offIndices = allDays.map((d, idx) => isOnFolga(d.dateStr, c.id) ? idx : -1).filter(i => i >= 0);
-        for (let i = 1; i < offIndices.length; i++) {
-          const gap = offIndices[i] - offIndices[i - 1];
-          if (gap > 6) {
-            const midDay = days.find(d => {
-              const idx = allDays.findIndex(x => x.dateStr === d.dateStr);
-              return idx > offIndices[i - 1] + 2 && idx < offIndices[i] - 2 && !getDefaultDayConfig(d.dateStr).bloqueado && !getFolgaStatus(d.dateStr, c.id) && canGiveDayOffByRole(d.dateStr, c);
-            });
-            const replaceable = days.find(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== DIAS_MAP[c.folgaPri] && d.dow !== 0);
-            if (midDay && replaceable) {
-              delete state.folgas[replaceable.dateStr][c.id];
-              state.folgas[midDay.dateStr] = state.folgas[midDay.dateStr] || {};
-              state.folgas[midDay.dateStr][c.id] = 'X';
-              break;
-            }
-          }
-        }
-      });
-
-      saveState(); renderEscalaMensal(); renderResumoMensal();
-      showToast('Escala 5x2 Gerada', `Semana Dom→Sáb fechada com herança de ${ym}, conflitos respeitados e 1 domingo/mês.`, 'success');
+      saveState(false); renderEscalaMensal(); renderResumoMensal();
+      showToast('Escala 5x2 Gerada', 'Clique em 💾 Salvar para enviar à nuvem. Semana respeitada e 1 domingo/mês.', 'success');
     }
 
     function toggleFolga(dateStr, colabId) {
@@ -1382,7 +1415,11 @@
           return;
         }
         if (d && Array.isArray(d.colaboradores)) {
+          const localDec = state.folgas ? Object.fromEntries(Object.entries(state.folgas).filter(([k]) => k.startsWith('2026-12-'))) : {};
           state = d;
+          if (Object.keys(localDec).length) {
+            state.folgas = Object.assign({}, state.folgas || {}, localDec);
+          }
           if (!state.gasUrl) state.gasUrl = document.getElementById('gasUrlInput').value.trim();
           saveState(false);
           updateSyncBadge();
