@@ -226,7 +226,7 @@
     <section id="tab-escala" class="tab-panel space-y-4">
       <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div class="text-sm sm:text-base font-bold text-white">🗓️ Escala de Revezamento — Folgas (Dom a Sáb)</div>
+          <div class="text-sm sm:text-base font-bold text-white">🗓️ Escala de Revezamento — Folgas (Seg a Dom)</div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <button type="button" onclick="shiftMonth(-1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">◀ Mês Ant.</button>
             <input type="month" id="monthPicker" onchange="renderEscalaMensal(); renderResumoMensal();" class="bg-rafain-dark border border-rafain-gold/40 rounded-xl px-3 py-1.5 text-xs font-bold text-rafain-goldLight outline-none">
@@ -238,7 +238,7 @@
           </div>
         </div>
         <p class="text-xs text-stone-400 mb-3">
-          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Domingo a Sábado</strong>. No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX → XEX</code> (<strong>XEX</strong> = folga + extra no mesmo dia, contando em ambos no resumo).
+          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Segunda a Domingo</strong> (CLT). No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX → XEX</code> (<strong>XEX</strong> = folga + extra no mesmo dia, contando em ambos no resumo).
         </p>
         <div class="table-wrap" id="escalaTableWrap"></div>
       </div>
@@ -635,6 +635,34 @@
       });
     }
 
+    function seedJanuary2027Folgas(data) {
+      const janMap = {
+        'c1':  [4, 10, 11, 14, 18, 21, 25, 28],
+        'c2':  [5, 6, 12, 17, 19, 20, 26, 27],
+        'c3':  [5, 7, 13, 14, 20, 24, 27, 28],
+        'c4':  [1, 6, 10, 12, 15, 19, 22, 26, 29],
+        'c5':  [5, 6, 12, 17, 19, 20, 26, 27],
+        'c6':  [1, 7, 8, 14, 15, 21, 24, 28, 29],
+        'c7':  [5, 10, 12, 13, 19, 20, 26, 27],
+        'c8':  [1, 4, 8, 11, 17, 18, 22, 25, 29],
+        'c9':  [2, 5, 7, 12, 14, 20, 24, 26, 28],
+        'c10': [1, 3, 7, 8, 14, 15, 21, 22, 28, 29],
+        'c11': [4, 10, 11, 12, 18, 19, 25, 26],
+        'c12': [5, 6, 12, 17, 19, 20, 26, 27]
+      };
+      data.folgas = data.folgas || {};
+      Object.keys(data.folgas).forEach(ds => {
+        if (ds.startsWith('2027-01-')) delete data.folgas[ds];
+      });
+      Object.entries(janMap).forEach(([cid, days]) => {
+        days.forEach(d => {
+          const ds = `2027-01-${String(d).padStart(2,'0')}`;
+          data.folgas[ds] = data.folgas[ds] || {};
+          data.folgas[ds][cid] = 'X';
+        });
+      });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -642,11 +670,13 @@
           const parsed = JSON.parse(raw);
           if (!parsed.gasUrl) parsed.gasUrl = 'https://script.google.com/macros/s/AKfycbz74zM1zbNgXpjDKn5fMmrVYZLJQmCco2pfEX4hcKL--WRvdUIGXSW_SXojm0G_GNz6/exec';
           if (!parsed.folgas || !Object.keys(parsed.folgas).some(k => k.startsWith('2026-12-'))) seedDecemberFixedFolgas(parsed);
+          if (!Object.keys(parsed.folgas).some(k => k.startsWith('2027-01-'))) seedJanuary2027Folgas(parsed);
           return parsed;
         }
       } catch (e) {}
       const init = getInitialData();
       seedDecemberFixedFolgas(init);
+      seedJanuary2027Folgas(init);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
       return init;
     }
@@ -1526,7 +1556,7 @@
       }
     }
     function changeDevPass() { const np = document.getElementById('newDevPass').value.trim(); if (np.length < 4) return; state.devPass = np; saveState(); showToast('Senha Atualizada', 'Nova senha Dev salva.', 'success'); }
-    function resetDemoData() { if (!confirm('Restaurar dados iniciais?')) return; state = getInitialData(); seedDecemberFixedFolgas(state); saveState(false); location.reload(); }
+    function resetDemoData() { if (!confirm('Restaurar dados iniciais?')) return; state = getInitialData(); seedDecemberFixedFolgas(state); seedJanuary2027Folgas(state); saveState(false); location.reload(); }
     function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = 'backup-escalas-rafain-v3.json'; a.click(); }
     function exportScheduleCSV() {
       const ym = document.getElementById('monthPicker').value || '2026-12';
