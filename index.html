@@ -144,7 +144,7 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Escalas &amp; Mapa de Estações — Rafain</h1>
-            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-rafain-gold/15 text-rafain-gold border border-rafain-gold/30">v3 Mesclado</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-rafain-gold/15 text-rafain-gold border border-rafain-gold/30">v4 Corrigido</span>
           </div>
           <p class="text-[11px] text-stone-400">PARANÁ RESTAURANTE LTDA • C.N.P.J. 03.662.644/0001-33 • Automação 5x2</p>
         </div>
@@ -552,7 +552,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'rafain_escalas_v3';
+    const STORAGE_KEY = 'rafain_escalas_v4';
     const FUNCOES = ['PRODUCAO', 'CHURRASQUEIRO', 'CEPO', 'COSTELA', 'SUINOS', 'TODAS'];
     const FUNCAO_LABEL = {
       '': '—', 'PRODUCAO': 'Produção', 'CHURRASQUEIRO': 'Churrasqueiro',
@@ -590,30 +590,46 @@
     }
 
     function seedDecemberFixedFolgas(data) {
-      const map = {
-        'c1': [6,7,14,17,21,26,28,30],
-        'c3': [3,10,17,23,27,29,31],
-        'c4': [4,11,13,18,19,21,25,29],
-        'c5': [2,9,17,21,22,23,29,30],
-        'c6': [3,10,17,18,23,27,28],
-        'c11': [6,7,14,15,21,22,23,27,28],
-        'c10': [4,11,17,18,21,26],
-        'c2': [1,9,15,21,22,23,29,30],
-        'c9': [24,29],
-        'c8': [18,21,26,28],
-        'c7': [2,9,17,21,22,23,29,30],
-        'c12': [14,17,21,22,23,26,28,30]
+      const xMap = {
+        'c1': [6, 7, 14, 17, 20, 26, 28, 30],
+        'c2': [1, 8, 15, 21, 22, 23, 29, 30],
+        'c3': [3, 10, 17, 23, 27, 29, 30],
+        'c4': [4, 11, 13, 18, 19, 22, 25, 28],
+        'c5': [2, 9, 17, 21, 22, 23, 29, 30],
+        'c6': [3, 10, 17, 18, 22, 27, 28],
+        'c7': [2, 9, 17, 21, 22, 23, 29, 30, 31],
+        'c8': [18, 21, 26, 28],
+        'c9': [26, 29],
+        'c10': [4, 11, 17, 18, 22, 27],
+        'c11': [6, 7, 15, 16, 22, 23, 27, 28],
+        'c12': [15, 17, 22, 23, 26, 28, 30]
+      };
+      const feMap = {
+        'c8': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],
+        'c9': [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22],
+        'c12': [1,2,3,4,5,6,7,8,10,11,12]
       };
       data.folgas = data.folgas || {};
-      Object.entries(map).forEach(([cid, days]) => {
+      // Limpa qualquer resíduo antigo de dezembro/2026 antes de aplicar a planilha oficial
+      Object.keys(data.folgas).forEach(ds => {
+        if (ds.startsWith('2026-12-')) delete data.folgas[ds];
+      });
+      Object.entries(xMap).forEach(([cid, days]) => {
         days.forEach(d => {
           const ds = `2026-12-${String(d).padStart(2,'0')}`;
           data.folgas[ds] = data.folgas[ds] || {};
-          if (!data.folgas[ds][cid]) data.folgas[ds][cid] = 'X';
+          data.folgas[ds][cid] = 'X';
+        });
+      });
+      Object.entries(feMap).forEach(([cid, days]) => {
+        days.forEach(d => {
+          const ds = `2026-12-${String(d).padStart(2,'0')}`;
+          data.folgas[ds] = data.folgas[ds] || {};
+          data.folgas[ds][cid] = 'FE';
         });
       });
       data.dayConfig = data.dayConfig || {};
-      data.dayConfig['2026-12-31'] = Object.assign({}, data.dayConfig['2026-12-31'] || {}, { bloqueado: true });
+      data.dayConfig['2026-12-31'] = Object.assign({}, data.dayConfig['2026-12-31'] || {}, { bloqueado: false });
     }
 
     function loadState() {
@@ -628,6 +644,7 @@
       } catch (e) {}
       const init = getInitialData();
       seedDecemberFixedFolgas(init);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
       return init;
     }
 
@@ -1084,7 +1101,7 @@
         html += `<th class="${dy.dow===0?'sun-head':''} ${blk?'blocked-head':''}" onclick="toggleBlockDayHeader('${dy.dateStr}')">${dy.d}${blk?'🚫':''}<br><span style="font-size:10px;opacity:0.8;">${DIAS_SEM[dy.dow][0]}</span></th>`;
       });
       html += `</tr></thead><tbody>`;
-      state.colaboradores.filter(c => c.status === 'ATIVO').forEach(c => {
+      [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR')).forEach(c => {
         html += `<tr><td class="left font-bold text-white">${c.nome}</td><td><span class="chip ${c.turno==='DIURNO'?'chip-diurno':'chip-noturno'}">${c.turno==='DIURNO'?'D':'N'}</span></td>`;
         days.forEach(dy => {
           const st = getFolgaStatus(dy.dateStr, c.id);
