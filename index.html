@@ -1,5 +1,3 @@
-
-100%
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
@@ -1011,39 +1009,40 @@
         else delete state.folgas[dy.dateStr];
       });
 
-      const prevTail = getCarryoverWeekDays(ym); // ex: seg 28/12 até qui 31/12
-      const firstJanBlock = days.filter(d => d.dateStr <= `${ym}-03`); // sex 01, sab 02, dom 03 fecham a semana de 28/12
+      const prevTail = getCarryoverWeekDays(ym); // últimos dias do mês anterior desde a última segunda
       const active = [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
-      // 1. Fechar a semana de transição (Seg 28/12 -> Dom 03/01) respeitando rigorosamente o que já folgou no fim de dezembro
-      active.forEach(c => {
-        const decOffCount = prevTail.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
-        let needed = Math.max(0, 2 - decOffCount);
-        const cands = firstJanBlock.filter(d => !getDefaultDayConfig(d.dateStr).bloqueado && !getFolgaStatus(d.dateStr, c.id));
-        // Prioriza folgaPri/folgaSec se ainda precisar
-        [c.folgaPri, c.folgaSec].forEach(pref => {
-          if (needed <= 0) return;
-          const dy = cands.find(x => x.dow === DIAS_MAP[pref] && !getFolgaStatus(x.dateStr, c.id) && canGiveDayOffByRole(x.dateStr, c));
-          if (dy) {
-            state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
-            state.folgas[dy.dateStr][c.id] = 'X';
+      // 1. Agrupar dias do mês em semanas Seg -> Dom (incluindo transição inicial de jan/2027)
+      const firstJanBlock = days.filter(d => d.dateStr <= `${ym}-03`);
+      if (firstJanBlock.length) {
+        active.forEach(c => {
+          const prevOffCount = prevTail.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
+          let needed = Math.max(0, 2 - prevOffCount);
+          const cands = firstJanBlock.filter(d => !getDefaultDayConfig(d.dateStr).bloqueado && !getFolgaStatus(d.dateStr, c.id));
+          [c.folgaPri, c.folgaSec].forEach(pref => {
+            if (needed <= 0) return;
+            const dy = cands.find(x => x.dow === DIAS_MAP[pref] && !getFolgaStatus(x.dateStr, c.id) && canGiveDayOffByRole(x.dateStr, c));
+            if (dy) {
+              state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
+              state.folgas[dy.dateStr][c.id] = 'X';
+              needed--;
+            }
+          });
+          while (needed > 0) {
+            const cand = cands
+              .filter(x => !getFolgaStatus(x.dateStr, c.id))
+              .sort((a,b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno))
+              .find(x => canGiveDayOffByRole(x.dateStr, c)) || cands.find(x => !getFolgaStatus(x.dateStr, c.id));
+            if (!cand) break;
+            state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
+            state.folgas[cand.dateStr][c.id] = 'X';
             needed--;
           }
         });
-        while (needed > 0) {
-          const cand = cands
-            .filter(x => !getFolgaStatus(x.dateStr, c.id))
-            .sort((a,b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno))
-            .find(x => canGiveDayOffByRole(x.dateStr, c)) || cands.find(x => !getFolgaStatus(x.dateStr, c.id));
-          if (!cand) break;
-          state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
-          state.folgas[cand.dateStr][c.id] = 'X';
-          needed--;
-        }
-      });
+      }
 
-      // 2. Semanas completas (Seg -> Dom) dentro do mês
-      const remainingDays = days.filter(d => d.dateStr > `${ym}-03`);
+      // Semanas Seg -> Dom para TODOS os dias restantes (incluindo 1, 2 e 3 de fevereiro!)
+      const remainingDays = days.filter(d => !firstJanBlock.some(fb => fb.dateStr === d.dateStr));
       const weeks = [];
       let cur = [];
       remainingDays.forEach(dy => {
@@ -1076,13 +1075,12 @@
         });
       });
 
-      // 3. Garantir ESTRITAMENTE 1 domingo de folga no mês por colaborador (balanceado entre todos os domingos)
+      // 2. Garantir ESTRITAMENTE 1 domingo de folga no mês por colaborador (balanceado entre todos os domingos)
       const sundays = days.filter(d => d.dow === 0 && !getDefaultDayConfig(d.dateStr).bloqueado);
       if (sundays.length) {
         const sunCountByColab = {};
         active.forEach(c => {
           const sunOffs = sundays.filter(s => isOnFolga(s.dateStr, c.id));
-          // Se já tiver mais de 1 domingo (ex: Mervin/Willian), remove os excedentes
           if (sunOffs.length > 1) {
             sunOffs.slice(1).forEach(s => {
               if (state.folgas[s.dateStr]) delete state.folgas[s.dateStr][c.id];
@@ -1099,7 +1097,15 @@
           const sortedSuns = [...sundays].sort((a,b) => (sunLoad[a.dateStr]||0) - (sunLoad[b.dateStr]||0));
           const targetSun = sortedSuns.find(s => canGiveDayOffByRole(s.dateStr, c));
           if (!targetSun) return;
-          const offDays = days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== 0);
+          const targetDt = new Date(targetSun.dateStr + 'T12:00:00');
+          const weekDates = new Set();
+          for (let k = -6; k <= 0; k++) {
+            const tmp = new Date(targetDt);
+            tmp.setDate(targetDt.getDate() + k);
+            weekDates.add(tmp.toISOString().slice(0, 10));
+          }
+          const sameWeekOffs = days.filter(d => weekDates.has(d.dateStr) && (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== 0);
+          const offDays = sameWeekOffs.length ? sameWeekOffs : days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== 0);
           const replaceable = offDays.sort((a,b) => countOffOnDate(b.dateStr, c.turno) - countOffOnDate(a.dateStr, c.turno))[0];
           if (!replaceable) return;
           delete state.folgas[replaceable.dateStr][c.id];
@@ -1110,8 +1116,42 @@
         });
       }
 
+      // 3. Limite estrito de <= 5 dias trabalhados seguidos (quebra sequências de 6+ dias usando folga variável/secundária)
+      active.forEach(c => {
+        const windowDays = [...prevTail.slice(-5), ...days];
+        for (let pass = 0; pass < 4; pass++) {
+          let streak = 0;
+          let broke = false;
+          for (let i = 0; i < windowDays.length; i++) {
+            const d = windowDays[i];
+            const st = getFolgaStatus(d.dateStr, c.id);
+            const isWork = !['X', 'FE', 'X_FORA', 'XEX'].includes(st);
+            if (isWork) {
+              streak++;
+              if (streak > 5 && d.dateStr.startsWith(ym + '-') && !getDefaultDayConfig(d.dateStr).bloqueado) {
+                // Tenta mover uma folga X próxima (ou colocar X nesse dia/anterior) respeitando conflitos e 1 domingo/mês
+                const targetDay = (i - 1 >= 0 && windowDays[i - 1].dateStr.startsWith(ym + '-') && !getDefaultDayConfig(windowDays[i - 1].dateStr).bloqueado && canGiveDayOffByRole(windowDays[i - 1].dateStr, c))
+                  ? windowDays[i - 1]
+                  : (canGiveDayOffByRole(d.dateStr, c) ? d : null);
+                const replaceable = days.find(x => (state.folgas[x.dateStr]?.[c.id]) === 'X' && x.dow !== 0 && x.dateStr !== targetDay?.dateStr);
+                if (targetDay && replaceable) {
+                  delete state.folgas[replaceable.dateStr][c.id];
+                  state.folgas[targetDay.dateStr] = state.folgas[targetDay.dateStr] || {};
+                  state.folgas[targetDay.dateStr][c.id] = 'X';
+                  broke = true;
+                  break;
+                }
+              }
+            } else {
+              streak = 0;
+            }
+          }
+          if (!broke) break;
+        }
+      });
+
       saveState(false); renderEscalaMensal(); renderResumoMensal();
-      showToast('Escala 5x2 Gerada', 'Clique em 💾 Salvar para enviar à nuvem. Semana respeitada e 1 domingo/mês.', 'success');
+      showToast('Escala 5x2 Gerada', 'Semanas fechadas (incl. início de fevereiro), max 5 dias seguidos e 1 domingo/mês.', 'success');
     }
 
     function toggleFolga(dateStr, colabId) {
@@ -1194,6 +1234,9 @@
       const days = getMonthDays(ym);
       const alerts = [];
       const active = state.colaboradores.filter(c => c.status === 'ATIVO');
+      const prevTail = getCarryoverWeekDays(ym);
+
+      // 1. Conflitos diários de turno e duplas
       days.forEach(dy => {
         const dOff = active.filter(c => c.turno === 'DIURNO' && isOnFolga(dy.dateStr, c.id)).length;
         const nOff = active.filter(c => c.turno === 'NOTURNO' && isOnFolga(dy.dateStr, c.id)).length;
@@ -1207,6 +1250,53 @@
           }
         });
       });
+
+      // 2. Sequência > 5 dias seguidos, domingos excedentes e folgas por semana (Seg->Dom)
+      const sundays = days.filter(d => d.dow === 0);
+      active.forEach(c => {
+        const sunOffs = sundays.filter(s => isOnFolga(s.dateStr, c.id));
+        if (sunOffs.length > 1) {
+          alerts.push({ type: 'err', msg: `${c.nome}: ${sunOffs.length} domingos de folga no mês (${sunOffs.map(s => s.dateStr).join(', ')}). Limite é 1.` });
+        }
+
+        const seqDays = [...prevTail.slice(-6), ...days];
+        let streak = 0;
+        let streakStart = null;
+        let reportedStreak = false;
+        seqDays.forEach(d => {
+          const isWork = !isOnFolga(d.dateStr, c.id);
+          if (isWork) {
+            if (streak === 0) streakStart = d.dateStr;
+            streak++;
+            if (streak > 5 && d.dateStr.startsWith(ym + '-') && !reportedStreak) {
+              alerts.push({ type: 'err', msg: `${c.nome}: ${streak}+ dias seguidos sem folga (desde ${streakStart}, estourando em ${d.dateStr}).` });
+              reportedStreak = true;
+            }
+          } else {
+            streak = 0;
+            streakStart = null;
+            reportedStreak = false;
+          }
+        });
+
+        // Checar semanas completas Seg->Dom dentro do mês
+        let curWeek = [];
+        days.forEach(d => {
+          curWeek.push(d);
+          if (d.dow === 0) {
+            if (curWeek.length === 7) {
+              const offCnt = curWeek.filter(x => isOnFolga(x.dateStr, c.id)).length;
+              if (offCnt < 2) {
+                alerts.push({ type: 'warn', msg: `${c.nome}: semana ${curWeek[0].dateStr} a ${curWeek[6].dateStr} com apenas ${offCnt} folga(s).` });
+              } else if (offCnt > 2) {
+                alerts.push({ type: 'warn', msg: `${c.nome}: semana ${curWeek[0].dateStr} a ${curWeek[6].dateStr} com ${offCnt} folga(s) (excesso).` });
+              }
+            }
+            curWeek = [];
+          }
+        });
+      });
+
       document.getElementById('auditSummary').innerHTML = alerts.length
         ? alerts.map(a => `<div class="alert-item ${a.type==='err'?'alert-err':'alert-warn'}">${a.msg}</div>`).join('')
         : `<div class="alert-item alert-ok">✅ Tudo dentro das regras neste mês.</div>`;
