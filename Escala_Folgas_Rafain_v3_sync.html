@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Escalas &amp; Mapa de Estações — Rafain Churrascaria Show</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            rafain: {
+              dark: '#140D0E',
+              card: '#1D1114',
+              surface: '#29161B',
+              border: '#442029',
+              burgundy: '#4A0D13',
+              crimson: '#8B1A26',
+              gold: '#D49A2A',
+              goldLight: '#F0C05A',
+              goldDark: '#9E6E14',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #140D0E;
+      color: #F5ECEE;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #140D0E; }
+    ::-webkit-scrollbar-thumb { background: #4A0D13; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D49A2A; }
+
+    .burgundy-gradient {
+      background: linear-gradient(135deg, #4A0D13 0%, #240B10 55%, #140D0E 100%);
+    }
+    .gold-glow {
+      box-shadow: 0 0 24px rgba(212, 154, 42, 0.14);
+    }
+
+    nav.tabs button.dev-only { display: none; }
+    body.is-dev nav.tabs button.dev-only { display: inline-flex; }
+    .dev-only-block { display: none; }
+    body.is-dev .dev-only-block { display: block; }
+    .dev-only-inline { display: none; }
+    body.is-dev .dev-only-inline { display: inline-flex; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .table-wrap { overflow-x: auto; max-height: 68vh; border-radius: 12px; border: 1px solid #442029; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #442029; border-right: 1px solid rgba(68,32,41,0.55); text-align: center; white-space: nowrap; }
+    th { background: #29161B; color: #F0C05A; font-weight: 700; position: sticky; top: 0; z-index: 10; }
+    td.left, th.left { text-align: left; }
+    tr:hover td { background: rgba(212,154,42,0.05); }
+
+    .chip { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; margin: 1px; }
+    .chip-diurno { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+    .chip-noturno { background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.35); }
+    .chip-off { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .chip-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .chip-warn { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .chip-extra { background: rgba(212,154,42,0.22); color: #F0C05A; border: 1px solid rgba(212,154,42,0.5); }
+    .chip-ext { background: rgba(236,72,153,0.2); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.4); }
+    .chip-na { background: #140D0E; color: #78716c; border: 1px solid #442029; }
+    .chip-cordeiro { background: rgba(212,154,42,0.25); color: #F0C05A; border: 1px dashed #D49A2A; }
+
+    .shift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .grill-box { background: #140D0E; border: 1px solid #442029; border-radius: 14px; padding: 14px; }
+    .grill-box h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; color: #fff; }
+    .station-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #1D1114; margin-bottom: 6px; border-left: 3px solid #442029; }
+    .station-row.filled { border-left-color: #10b981; }
+    .station-row.empty { border-left-color: #ef4444; background: rgba(239,68,68,0.08); }
+    .station-row.cordeiro { border-left-color: #D49A2A; }
+    .station-name { font-weight: 600; font-size: 13px; color: #F5ECEE; }
+    .station-slot { font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+
+    .alert-list { display: flex; flex-direction: column; gap: 8px; }
+    .alert-item { padding: 10px 14px; border-radius: 10px; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .alert-err { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.35); color: #fecaca; }
+    .alert-warn { background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; }
+    .alert-ok { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #a7f3d0; }
+
+    td.folga-cell { cursor: default; font-weight: 800; min-width: 32px; }
+    body.is-dev td.folga-cell { cursor: pointer; }
+    td.folga-x { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    td.folga-fe { background: rgba(139,92,246,0.22); color: #ddd6fe; }
+    td.folga-fora { background: rgba(239,68,68,0.24); color: #fca5a5; }
+    td.folga-ex { background: rgba(212,154,42,0.28); color: #F0C05A; }
+    td.folga-sun { background: rgba(212,154,42,0.08); }
+    td.folga-blocked { background: repeating-linear-gradient(45deg, rgba(239,68,68,0.14), rgba(239,68,68,0.14) 4px, transparent 4px, transparent 8px); }
+    th.sun-head { color: #F0C05A; }
+    th.blocked-head { color: #f87171; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #1D1114; border: 1px solid rgba(212,154,42,0.4); border-radius: 16px; width: 100%; max-width: 500px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+
+    @media print {
+      header, nav.tabs, .dev-only-block, .dev-only-inline, .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .grill-box, .bg-rafain-card { background: #fff !important; color: #000 !important; border: 1px solid #000 !important; }
+      th { background: #eee !important; color: #000 !important; }
+      td, th { border-color: #000 !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-rafain-dark text-stone-100 antialiased selection:bg-rafain-gold selection:text-rafain-dark">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- HEADER -->
+  <header class="burgundy-gradient border-b border-rafain-border sticky top-0 z-40 shadow-xl">
+    <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rafain-gold via-amber-500 to-rafain-goldDark p-[1px] shrink-0">
+          <div class="w-full h-full bg-rafain-dark rounded-xl flex items-center justify-center">
+            <i data-lucide="flame" class="w-5 h-5 text-rafain-gold"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Escalas &amp; Mapa de Estações — Rafain</h1>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-rafain-gold/15 text-rafain-gold border border-rafain-gold/30">v3 Mesclado</span>
+          </div>
+          <p class="text-[11px] text-stone-400">PARANÁ RESTAURANTE LTDA • C.N.P.J. 03.662.644/0001-33 • Automação 5x2</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <span id="syncStatus" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rafain-surface border border-rafain-border text-stone-300">💾 Local (Demo)</span>
+        <span id="modeBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rafain-surface border border-rafain-border text-stone-300">👁️ Modo Visualização</span>
+        <button id="btnDevToggle" type="button" onclick="openDevLogin()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rafain-surface hover:bg-stone-800 text-rafain-gold border border-rafain-gold/30 transition">🔒 Login Dev</button>
+        <button id="btnDevLogout" type="button" onclick="logoutDev()" class="dev-only-inline px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/40 transition">Sair do Dev</button>
+      </div>
+    </div>
+
+    <!-- ORDEM DE ABAS DO sistema_escalas_churrascaria_7.html -->
+    <nav class="tabs max-w-[1520px] mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-rafain-border/50 pt-1.5 no-print">
+      <button type="button" class="active px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-rafain-gold bg-rafain-card text-rafain-gold whitespace-nowrap" data-tab="tab-mapa">📅 Mapa do Dia</button>
+      <button type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap" data-tab="tab-escala">🗓️ Escala Mensal (Folgas 5x2)</button>
+      <button type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap" data-tab="tab-alertas">⚠️ Auditoria de Regras</button>
+      <button type="button" class="dev-only px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap" data-tab="tab-colab">👥 Colaboradores</button>
+      <button type="button" class="dev-only px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap" data-tab="tab-extras">➕ Extras Externos</button>
+      <button type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap" data-tab="tab-relacao">📋 Relação de Extras / Portaria</button>
+      <button type="button" class="dev-only px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap" data-tab="tab-config">⚙️ Regras &amp; Sheets</button>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- 1. MAPA DO DIA -->
+    <section id="tab-mapa" class="tab-panel active space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="clipboard-check" class="w-4 h-4 text-rafain-gold"></i>
+            <span>Ficha de Trabalho do Dia</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <input type="date" id="mapDate" onchange="renderMapa()" class="bg-rafain-dark border border-rafain-gold/40 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none">
+            <button type="button" onclick="shiftMapDate(-1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface hover:bg-stone-800 border border-rafain-border">◀ Dia Ant.</button>
+            <button type="button" onclick="shiftMapDate(1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface hover:bg-stone-800 border border-rafain-border">Próx. Dia ▶</button>
+            <select id="printShiftSelect" class="bg-rafain-dark border border-rafain-border rounded-xl px-2.5 py-1.5 text-xs text-white outline-none">
+              <option value="ALL">Imprimir: Dia Inteiro</option>
+              <option value="DIURNO">Imprimir: Almoço (Diurno)</option>
+              <option value="NOTURNO">Imprimir: Jantar (Noturno)</option>
+            </select>
+            <button type="button" onclick="printShiftReport()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface hover:bg-stone-800 border border-rafain-border">🖨️ Imprimir Turno</button>
+            <span id="mapDayBadge" class="chip chip-diurno"></span>
+          </div>
+        </div>
+
+        <div class="dev-only-block bg-rafain-dark border border-rafain-border rounded-xl p-3 mb-4 no-print">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="font-bold text-rafain-gold">Config. do Dia (Dev):</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkG1Almoco" onchange="saveDayConfig()" class="accent-amber-500"> Almoço: Churrasq. 1</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkG2Almoco" onchange="saveDayConfig()" class="accent-amber-500"> Almoço: Churrasq. 2</label>
+            <span class="text-rafain-border">|</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkJantarAberto" onchange="saveDayConfig()" class="accent-amber-500"> Jantar Aberto</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkG1Jantar" onchange="saveDayConfig()" class="accent-amber-500"> Jantar: Churrasq. 1</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkG2Jantar" onchange="saveDayConfig()" class="accent-amber-500"> Jantar: Churrasq. 2</label>
+            <span class="text-rafain-border">|</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-rose-300"><input type="checkbox" id="chkBloqueado" onchange="saveDayConfig()" class="accent-rose-500"> 🚫 Bloquear folgas</label>
+            <button type="button" onclick="autoFillDay(currentMapDate)" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rafain-goldDark via-rafain-gold to-rafain-goldLight text-rafain-dark font-extrabold">⚡ Gerar Dia Automático</button>
+          </div>
+        </div>
+
+        <div id="mapaContent" class="shift-grid"></div>
+
+        <div class="flex flex-wrap gap-3 text-xs text-stone-400 mt-4 pt-3 border-t border-rafain-border/60">
+          <span><span class="chip chip-ok">Fixo</span> Colaborador do turno</span>
+          <span><span class="chip chip-extra">x</span> Extra contraturno</span>
+          <span><span class="chip chip-ext">xx</span> Extra externo</span>
+          <span><span class="chip chip-warn">1/2</span> Meio extra</span>
+          <span><span class="chip chip-cordeiro">Cordeiro</span> Domingo na Chapa da Churrasq. 2</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ESCALA MENSAL (FOLGAS 5x2) -->
+    <section id="tab-escala" class="tab-panel space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="text-sm sm:text-base font-bold text-white">🗓️ Escala de Revezamento — Folgas (Seg a Dom)</div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" onclick="shiftMonth(-1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">◀ Mês Ant.</button>
+            <input type="month" id="monthPicker" onchange="renderEscalaMensal(); renderResumoMensal();" class="bg-rafain-dark border border-rafain-gold/40 rounded-xl px-3 py-1.5 text-xs font-bold text-rafain-goldLight outline-none">
+            <button type="button" onclick="shiftMonth(1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">Próx. Mês ▶</button>
+            <button type="button" onclick="openBlockDayModal()" class="dev-only-inline px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/60 text-rose-300 border border-rose-500/40">🚫 Bloquear Dia</button>
+            <button type="button" onclick="generateMonthAuto()" class="dev-only-inline px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rafain-goldDark via-rafain-gold to-rafain-goldLight text-rafain-dark">⚡ Gerar Mês 5x2</button>
+            <button type="button" onclick="exportBackupJSON()" class="dev-only-inline px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">⬇️ Backup JSON</button>
+            <button type="button" onclick="exportScheduleCSV()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40">📥 Exportar CSV</button>
+          </div>
+        </div>
+        <p class="text-xs text-stone-400 mb-3">
+          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Segunda a Domingo</strong>. No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX</code>.
+        </p>
+        <div class="table-wrap" id="escalaTableWrap"></div>
+      </div>
+
+      <!-- Acrescentado do v2: Ausências em Lote + Resumo Mensal -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 no-print">
+        <div class="bg-rafain-card border border-rafain-gold/30 rounded-2xl p-5 shadow-xl">
+          <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-2">
+            <i data-lucide="calendar-off" class="w-4 h-4 text-rafain-gold"></i>
+            <span>Férias &amp; Fora da Empresa (Lote)</span>
+          </h3>
+          <form onsubmit="addAbsenceRange(event)" class="space-y-3 text-xs">
+            <select id="abs_colab" required class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none"></select>
+            <select id="abs_tipo" required class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+              <option value="FE">Férias (FE)</option>
+              <option value="X_FORA">Fora da Empresa / Não Fichado (X)</option>
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="abs_inicio" required class="bg-rafain-dark border border-rafain-border rounded-xl px-2.5 py-2 text-white outline-none">
+              <input type="date" id="abs_fim" required class="bg-rafain-dark border border-rafain-border rounded-xl px-2.5 py-2 text-white outline-none">
+            </div>
+            <input type="text" id="abs_obs" placeholder="Observação (opcional)" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rafain-goldDark via-rafain-gold to-rafain-goldLight text-rafain-dark font-extrabold">Aplicar Período</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+          <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-rafain-gold"></i>
+            <span>Resumo Mensal por Colaborador</span>
+          </h3>
+          <div class="table-wrap" style="max-height:260px;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="left">Colaborador</th>
+                  <th>Turno</th>
+                  <th class="text-emerald-300">Trab.</th>
+                  <th class="text-amber-300">Folgas (X)</th>
+                  <th class="text-violet-300">Férias (FE)</th>
+                  <th class="text-rose-300">Fora</th>
+                  <th class="text-rafain-goldLight">Extras (EX)</th>
+                </tr>
+              </thead>
+              <tbody id="resumoMensalBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. AUDITORIA DE REGRAS -->
+    <section id="tab-alertas" class="tab-panel space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <div class="text-sm sm:text-base font-bold text-white">⚠️ Auditoria de Regras do Mês Selecionado</div>
+          <button type="button" onclick="renderAudit()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">🔄 Reavaliar</button>
+        </div>
+        <div id="auditSummary" class="alert-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. COLABORADORES (DEV) -->
+    <section id="tab-colab" class="tab-panel space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="text-sm sm:text-base font-bold text-white">👥 Colaboradores Registrados</div>
+          <button type="button" onclick="openColabModal()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rafain-goldDark via-rafain-gold to-rafain-goldLight text-rafain-dark">+ Adicionar Colaborador</button>
+        </div>
+        <p class="text-xs text-stone-400 mb-3">Inativar um colaborador <strong>não apaga o histórico passado</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="left">Nome</th>
+                <th>Turno</th>
+                <th>1ª Função</th>
+                <th>2ª Função</th>
+                <th>3ª Função</th>
+                <th>Horário / Carga</th>
+                <th>Folga Pri</th>
+                <th>Folga Sec</th>
+                <th class="left">Restrição / Obs</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="colabTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EXTRAS EXTERNOS (DEV) -->
+    <section id="tab-extras" class="tab-panel space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="text-sm sm:text-base font-bold text-white">➕ Cadastro de Extras Externos (xx)</div>
+          <button type="button" onclick="openExtraModal()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rafain-goldDark via-rafain-gold to-rafain-goldLight text-rafain-dark">+ Adicionar Extra</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="left">Nome</th>
+                <th>1ª Função</th>
+                <th>2ª Função</th>
+                <th>3ª Função</th>
+                <th>Chegada</th>
+                <th>Intervalo</th>
+                <th>Saída</th>
+                <th class="left">Contato / Obs</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="extrasTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. RELAÇÃO DE EXTRAS / PORTARIA -->
+    <section id="tab-relacao" class="tab-panel space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="text-sm sm:text-base font-bold text-white">📋 Relação de Extras do Dia (Portaria &amp; Turno)</div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <input type="date" id="relDate" onchange="renderRelacaoExtras()" class="bg-rafain-dark border border-rafain-border rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+            <select id="relTurno" onchange="renderRelacaoExtras()" class="bg-rafain-dark border border-rafain-border rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+              <option value="ALL">Todos os Turnos</option>
+              <option value="DIURNO">Almoço (Diurno)</option>
+              <option value="NOTURNO">Jantar (Noturno)</option>
+            </select>
+            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rafain-goldDark via-rafain-gold to-rafain-goldLight text-rafain-dark">🖨️ Imprimir Portaria</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Turno</th>
+                <th>Estação</th>
+                <th class="left">Nome</th>
+                <th>Tipo</th>
+                <th>Chegada</th>
+                <th>Intervalo</th>
+                <th>Saída</th>
+              </tr>
+            </thead>
+            <tbody id="relacaoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CONFIG / SHEETS (DEV) -->
+    <section id="tab-config" class="tab-panel space-y-4">
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="text-sm sm:text-base font-bold text-white mb-3">⚙️ Integração Google Sheets (Apps Script)</div>
+        <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3.5 py-2.5 text-xs text-white outline-none mb-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="saveGasUrl()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rafain-gold text-rafain-dark">💾 Salvar URL</button>
+          <button type="button" onclick="syncFromCloud()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">⬇️ Baixar da Planilha</button>
+          <button type="button" onclick="syncToCloud()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40">⬆️ Enviar para Planilha</button>
+        </div>
+      </div>
+
+      <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
+        <div class="text-sm sm:text-base font-bold text-white mb-3">🔐 Segurança &amp; Reset</div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <input type="password" id="newDevPass" placeholder="Nova senha Dev" class="bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-xs text-white outline-none">
+          <button type="button" onclick="changeDevPass()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">Atualizar Senha</button>
+          <button type="button" onclick="resetDemoData()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-950/60 text-rose-300 border border-rose-500/40">🗑️ Restaurar Dados Iniciais</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAIS -->
+  <div id="modalDev" class="modal-backdrop">
+    <div class="modal" style="max-width:360px;">
+      <h2 class="text-base font-bold text-white mb-3">🔒 Acesso Desenvolvedor (Dev)</h2>
+      <input type="password" id="devPassInput" placeholder="Digite a senha (padrão: admin123)" onkeydown="if(event.key==='Enter') confirmDevLogin()" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none mb-4">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modalDev')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">Cancelar</button>
+        <button type="button" onclick="confirmDevLogin()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rafain-gold text-rafain-dark">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalColab" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="modalColabTitle" class="text-base font-bold text-white mb-3">Adicionar Colaborador</h2>
+      <input type="hidden" id="cId">
+      <div class="space-y-2.5 text-xs">
+        <input type="text" id="cNome" placeholder="Nome Completo" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="cTurno" class="bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white"><option value="DIURNO">DIURNO</option><option value="NOTURNO">NOTURNO</option></select>
+          <select id="cStatus" class="bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white"><option value="ATIVO">ATIVO</option><option value="INATIVO">INATIVO</option></select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="cF1" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+          <select id="cF2" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+          <select id="cF3" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="cFolgaPri" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+          <select id="cFolgaSec" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+          <select id="cRestr" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+            <option value="">Sem restrição</option>
+            <option value="NO_SUINOS">Não pode Suínos</option>
+            <option value="EMERGENCIA_ONLY">Só 1ª (emergência)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <input type="time" id="cHoraIni" value="08:00" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="text" id="cIntervalo" value="1h" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="time" id="cHoraFim" value="16:20" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="number" id="cMetaH" value="42" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+        </div>
+        <input type="text" id="cObs" placeholder="Observação" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button type="button" onclick="closeModal('modalColab')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">Cancelar</button>
+        <button type="button" onclick="saveColab()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rafain-gold text-rafain-dark">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalExtra" class="modal-backdrop">
+    <div class="modal">
+      <h2 class="text-base font-bold text-white mb-3">Adicionar Extra Externo</h2>
+      <input type="hidden" id="eId">
+      <div class="space-y-2.5 text-xs">
+        <input type="text" id="eNome" placeholder="Nome" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+        <div class="grid grid-cols-3 gap-2">
+          <select id="eF1" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+          <select id="eF2" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+          <select id="eF3" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white"></select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="time" id="eChegada" value="18:00" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="text" id="eIntervalo" value="1h" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="time" id="eSaida" value="23:00" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+        </div>
+        <input type="text" id="eObs" placeholder="Contato / Obs" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button type="button" onclick="closeModal('modalExtra')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">Cancelar</button>
+        <button type="button" onclick="saveExtra()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rafain-gold text-rafain-dark">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalSlot" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="modalSlotTitle" class="text-base font-bold text-white mb-3">Editar Estação</h2>
+      <input type="hidden" id="sKey">
+      <div class="space-y-2.5 text-xs">
+        <select id="sPerson" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none"></select>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="time" id="sChegada" value="18:00" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="text" id="sIntervalo" value="1h" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+          <input type="time" id="sSaida" value="23:00" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+        </div>
+        <select id="sTag" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
+          <option value="FIXO">Fixo do turno</option>
+          <option value="x">x — Extra contraturno</option>
+          <option value="xx">xx — Extra externo</option>
+          <option value="1/2">1/2 — Meio pagamento de extra</option>
+        </select>
+      </div>
+      <div class="flex justify-between gap-2 mt-4">
+        <button type="button" onclick="clearSlot()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-950/60 text-rose-300 border border-rose-500/40">Limpar Vaga</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modalSlot')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">Cancelar</button>
+          <button type="button" onclick="saveSlot()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rafain-gold text-rafain-dark">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rafain_escalas_v3';
+    const FUNCOES = ['PRODUCAO', 'CHURRASQUEIRO', 'CEPO', 'COSTELA', 'SUINOS', 'TODAS'];
+    const FUNCAO_LABEL = {
+      '': '—', 'PRODUCAO': 'Produção', 'CHURRASQUEIRO': 'Churrasqueiro',
+      'CEPO': 'Cepo', 'COSTELA': 'Costela/Chapa', 'SUINOS': 'Suínos', 'TODAS': 'Todas (Emergência/Multi)'
+    };
+    const DIAS_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const DIAS_MAP = { 'dom': 0, 'seg': 1, 'ter': 2, 'qua': 3, 'qui': 4, 'sex': 5, 'sab': 6 };
+
+    function getInitialData() {
+      return {
+        devPass: 'admin123',
+        gasUrl: 'https://script.google.com/macros/s/AKfycbz74zM1zbNgXpjDKn5fMmrVYZLJQmCco2pfEX4hcKL--WRvdUIGXSW_SXojm0G_GNz6/exec',
+        decLocked: true,
+        colaboradores: [
+          { id: 'c1', nome: 'Arotildo Lopes', turno: 'DIURNO', f1: 'PRODUCAO', f2: 'TODAS', f3: '', folgaPri: 'seg', folgaSec: 'qui', restr: 'EMERGENCIA_ONLY', obs: 'Só escalar em produção; emergência faz todas', status: 'ATIVO' },
+          { id: 'c2', nome: 'João Ferreira', turno: 'DIURNO', f1: 'PRODUCAO', f2: '', f3: '', folgaPri: 'ter', folgaSec: 'qua', restr: '', obs: 'Produção', status: 'ATIVO' },
+          { id: 'c3', nome: 'Cícero José de Lima', turno: 'DIURNO', f1: 'CHURRASQUEIRO', f2: 'TODAS', f3: '', folgaPri: 'qui', folgaSec: 'qua', restr: '', obs: 'Faz todas as funções', status: 'ATIVO' },
+          { id: 'c4', nome: 'Darwin Jose Velasquez', turno: 'DIURNO', f1: 'CHURRASQUEIRO', f2: 'TODAS', f3: '', folgaPri: 'sex', folgaSec: 'ter', restr: '', obs: 'Faz todas as funções', status: 'ATIVO' },
+          { id: 'c5', nome: 'Eduardo Cabral', turno: 'NOTURNO', f1: 'CHURRASQUEIRO', f2: '', f3: '', folgaPri: 'qua', folgaSec: 'ter', restr: '', obs: 'Churrasqueiro noturno', status: 'ATIVO' },
+          { id: 'c6', nome: 'Gelson Machado', turno: 'NOTURNO', f1: 'CHURRASQUEIRO', f2: 'CEPO', f3: '', folgaPri: 'qui', folgaSec: 'sex', restr: '', obs: 'Em pico cobre cepo', status: 'ATIVO' },
+          { id: 'c7', nome: 'Paulo Chaves', turno: 'DIURNO', f1: 'CEPO', f2: 'SUINOS', f3: 'COSTELA', folgaPri: 'qua', folgaSec: 'ter', restr: '', obs: 'Cepo > Suínos > Costela', status: 'ATIVO' },
+          { id: 'c8', nome: 'Ocovi Penaloza', turno: 'DIURNO', f1: 'CEPO', f2: '', f3: '', folgaPri: 'seg', folgaSec: 'sex', restr: '', obs: 'Somente Cepo no momento', status: 'ATIVO' },
+          { id: 'c9', nome: 'Mervin', turno: 'DIURNO', f1: 'CEPO', f2: 'COSTELA', f3: '', folgaPri: 'qui', folgaSec: 'ter', restr: 'NO_SUINOS', obs: 'PROIBIDO Suínos', status: 'ATIVO' },
+          { id: 'c10', nome: 'Jaison Pires', turno: 'DIURNO', f1: 'SUINOS', f2: '', f3: '', folgaPri: 'sex', folgaSec: 'qui', restr: '', obs: 'Suínos diurno', status: 'ATIVO' },
+          { id: 'c11', nome: 'Higor Gerhard', turno: 'NOTURNO', f1: 'CEPO', f2: 'COSTELA', f3: 'SUINOS', folgaPri: 'seg', folgaSec: 'ter', restr: '', obs: 'Costela/chapa', status: 'ATIVO' },
+          { id: 'c12', nome: 'Willian Henrique', turno: 'NOTURNO', f1: 'SUINOS', f2: 'CEPO', f3: 'COSTELA', folgaPri: 'ter', folgaSec: 'qua', restr: '', obs: 'Suínos > Cepo > Costela', status: 'ATIVO' }
+        ],
+        extras: [
+          { id: 'e1', nome: 'Cleber (Extra)', f1: 'CEPO', f2: 'SUINOS', f3: 'COSTELA', chegada: '18:00', intervalo: '1h', saida: '23:00', obs: 'Extra externo' }
+        ],
+        folgas: {},
+        dayConfig: {},
+        alloc: {}
+      };
+    }
+
+    function seedDecemberFixedFolgas(data) {
+      const map = {
+        'c1': [6,7,14,17,21,26,28,30],
+        'c3': [3,10,17,23,27,29,31],
+        'c4': [4,11,13,18,19,21,25,29],
+        'c5': [2,9,17,21,22,23,29,30],
+        'c6': [3,10,17,18,23,27,28],
+        'c11': [6,7,14,15,21,22,23,27,28],
+        'c10': [4,11,17,18,21,26],
+        'c2': [1,9,15,21,22,23,29,30],
+        'c9': [24,29],
+        'c8': [18,21,26,28],
+        'c7': [2,9,17,21,22,23,29,30],
+        'c12': [14,17,21,22,23,26,28,30]
+      };
+      data.folgas = data.folgas || {};
+      Object.entries(map).forEach(([cid, days]) => {
+        days.forEach(d => {
+          const ds = `2026-12-${String(d).padStart(2,'0')}`;
+          data.folgas[ds] = data.folgas[ds] || {};
+          if (!data.folgas[ds][cid]) data.folgas[ds][cid] = 'X';
+        });
+      });
+      data.dayConfig = data.dayConfig || {};
+      data.dayConfig['2026-12-31'] = Object.assign({}, data.dayConfig['2026-12-31'] || {}, { bloqueado: true });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.gasUrl) parsed.gasUrl = 'https://script.google.com/macros/s/AKfycbz74zM1zbNgXpjDKn5fMmrVYZLJQmCco2pfEX4hcKL--WRvdUIGXSW_SXojm0G_GNz6/exec';
+          seedDecemberFixedFolgas(parsed);
+          return parsed;
+        }
+      } catch (e) {}
+      const init = getInitialData();
+      seedDecemberFixedFolgas(init);
+      return init;
+    }
+
+    let state = loadState();
+    let isDev = false;
+    let currentMapDate = '2026-12-28';
+
+    function showToast(title, msg, type = 'success') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = { success: 'border-emerald-500/50 text-emerald-300', warning: 'border-amber-500/50 text-amber-300', info: 'border-rafain-gold/50 text-rafain-goldLight' };
+      el.className = `pointer-events-auto bg-rafain-card border ${colors[type] || colors.info} rounded-2xl p-3.5 shadow-2xl text-xs`;
+      el.innerHTML = `<div class="font-bold text-white">${title}</div><div class="text-stone-300 mt-0.5">${msg}</div>`;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function saveState(autoSync = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (autoSync && state.gasUrl) syncToCloud(true);
+    }
+
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach(b => {
+          b.classList.remove('active', 'border-rafain-gold', 'bg-rafain-card', 'text-rafain-gold');
+          b.classList.add('border-transparent', 'text-stone-400');
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active', 'border-rafain-gold', 'bg-rafain-card', 'text-rafain-gold');
+        btn.classList.remove('border-transparent', 'text-stone-400');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'tab-escala') { renderEscalaMensal(); renderResumoMensal(); populateAbsenceSelect(); }
+        if (btn.dataset.tab === 'tab-alertas') renderAudit();
+        if (btn.dataset.tab === 'tab-colab') renderColabs();
+        if (btn.dataset.tab === 'tab-extras') renderExtras();
+        if (btn.dataset.tab === 'tab-relacao') { document.getElementById('relDate').value = currentMapDate; renderRelacaoExtras(); }
+        lucide.createIcons();
+      });
+    });
+
+    function openDevLogin() { document.getElementById('devPassInput').value = ''; document.getElementById('modalDev').classList.add('open'); }
+    function confirmDevLogin() {
+      if (document.getElementById('devPassInput').value === state.devPass) {
+        isDev = true;
+        document.body.classList.add('is-dev');
+        document.getElementById('modeBadge').textContent = '🛠️ Modo Dev (Edição)';
+        document.getElementById('btnDevToggle').style.display = 'none';
+        closeModal('modalDev');
+        renderMapa(); renderEscalaMensal();
+        showToast('Modo Dev Ativo', 'Edição de estações, folgas e bloqueios liberada.', 'success');
+      } else alert('Senha incorreta.');
+    }
+    function logoutDev() {
+      isDev = false;
+      document.body.classList.remove('is-dev');
+      document.getElementById('modeBadge').textContent = '👁️ Modo Visualização';
+      document.getElementById('btnDevToggle').style.display = 'inline-flex';
+      document.querySelector('nav.tabs button[data-tab="tab-mapa"]').click();
+      renderMapa();
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function getDayOfWeek(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).getDay();
+    }
+    function getDefaultDayConfig(dateStr) {
+      const isSun = getDayOfWeek(dateStr) === 0;
+      return state.dayConfig[dateStr] || { g1Almoco: true, g2Almoco: isSun, jantarAberto: !isSun, g1Jantar: !isSun, g2Jantar: false, bloqueado: false };
+    }
+    function getFolgaStatus(dateStr, colabId) {
+      return state.folgas?.[dateStr]?.[colabId] || '';
+    }
+    function isOnFolga(dateStr, colabId) {
+      const st = getFolgaStatus(dateStr, colabId);
+      return st === 'X' || st === 'FE' || st === 'X_FORA';
+    }
+    function canDo(person, roleNeeded, isAuto = false) {
+      if (person.restr === 'NO_SUINOS' && roleNeeded === 'SUINOS') return 0;
+      if (isAuto && person.restr === 'EMERGENCIA_ONLY' && roleNeeded !== person.f1) return 0;
+      if (person.f1 === roleNeeded) return 1;
+      if (person.f2 === roleNeeded) return 2;
+      if (person.f3 === roleNeeded) return 3;
+      if (person.f2 === 'TODAS' || person.f3 === 'TODAS') return 4;
+      if (person.f1 === 'TODAS') return 2;
+      return 0;
+    }
+
+    function getStationsForGrill(grill, isSunday) {
+      if (grill === 'G1') {
+        return [
+          { id: 'CHURRAS', name: 'Churrasqueiro', role: 'CHURRASQUEIRO' },
+          { id: 'CEPO1', name: 'Cepo 1', role: 'CEPO' },
+          { id: 'CEPO2', name: 'Cepo 2', role: 'CEPO' },
+          { id: 'CEPO3', name: 'Cepo 3', role: 'CEPO' },
+          { id: 'CEPO4', name: 'Cepo 4', role: 'CEPO' },
+          { id: 'COSTELA', name: 'Chapa (Costela)', role: 'COSTELA' },
+          { id: 'SUINOS', name: 'Suínos', role: 'SUINOS' }
+        ];
+      }
+      return [
+        { id: 'CHURRAS', name: 'Churrasqueiro (G2)', role: 'CHURRASQUEIRO' },
+        { id: 'CEPO1', name: 'Cepo 1 (G2)', role: 'CEPO' },
+        { id: 'CEPO2', name: 'Cepo 2 (G2)', role: 'CEPO' },
+        { id: 'CEPO3', name: 'Cepo 3 (G2)', role: 'CEPO' },
+        { id: 'COSTELA', name: isSunday ? 'Chapa (Cordeiro) 🐑' : 'Chapa (Costela)', role: 'COSTELA', cordeiro: isSunday }
+      ];
+    }
+
+    function autoFillDay(dateStr, silent = false) {
+      const cfg = getDefaultDayConfig(dateStr);
+      const isSun = getDayOfWeek(dateStr) === 0;
+      Object.keys(state.alloc).forEach(k => { if (k.startsWith(dateStr + '|')) delete state.alloc[k]; });
+      function fillShift(turno, g1, g2) {
+        const active = state.colaboradores.filter(c => c.status === 'ATIVO' && c.turno === turno && !isOnFolga(dateStr, c.id));
+        const used = new Set();
+        const stations = [];
+        if (g1) getStationsForGrill('G1', isSun).forEach(s => stations.push({ ...s, grill: 'G1' }));
+        if (g2) getStationsForGrill('G2', isSun).forEach(s => stations.push({ ...s, grill: 'G2' }));
+        if (turno === 'DIURNO') stations.push({ id: 'PROD', name: 'Produção (Retaguarda)', role: 'PRODUCAO', grill: 'PROD' });
+        for (let prio = 1; prio <= 4; prio++) {
+          stations.forEach(s => {
+            const key = `${dateStr}|${turno}|${s.grill}|${s.id}`;
+            if (state.alloc[key]) return;
+            const cand = active.find(c => !used.has(c.id) && canDo(c, s.role, true) === prio);
+            if (cand) { used.add(cand.id); state.alloc[key] = { label: cand.nome, tag: 'FIXO', id: cand.id }; }
+          });
+        }
+      }
+      fillShift('DIURNO', cfg.g1Almoco, cfg.g2Almoco);
+      if (cfg.jantarAberto) fillShift('NOTURNO', cfg.g1Jantar, cfg.g2Jantar);
+      saveState();
+      if (!silent) renderMapa();
+    }
+
+    function hasAllocForDate(dateStr) { return Object.keys(state.alloc).some(k => k.startsWith(dateStr + '|')); }
+    function shiftMapDate(delta) {
+      const [y, m, d] = currentMapDate.split('-').map(Number);
+      currentMapDate = new Date(y, m - 1, d + delta).toISOString().slice(0, 10);
+      document.getElementById('mapDate').value = currentMapDate;
+      renderMapa();
+    }
+    function saveDayConfig() {
+      state.dayConfig[currentMapDate] = {
+        g1Almoco: document.getElementById('chkG1Almoco').checked,
+        g2Almoco: document.getElementById('chkG2Almoco').checked,
+        jantarAberto: document.getElementById('chkJantarAberto').checked,
+        g1Jantar: document.getElementById('chkG1Jantar').checked,
+        g2Jantar: document.getElementById('chkG2Jantar').checked,
+        bloqueado: document.getElementById('chkBloqueado').checked
+      };
+      saveState(); renderMapa();
+    }
+
+    function renderMapa() {
+      currentMapDate = document.getElementById('mapDate').value || currentMapDate;
+      if (!hasAllocForDate(currentMapDate)) autoFillDay(currentMapDate, true);
+      const dow = getDayOfWeek(currentMapDate);
+      const isSun = dow === 0;
+      const cfg = getDefaultDayConfig(currentMapDate);
+      document.getElementById('mapDayBadge').textContent = `${DIAS_SEM[dow]}${isSun ? ' • Domingo (Cordeiro na G2)' : ''}${cfg.bloqueado ? ' • BLOQUEADO' : ''}`;
+      document.getElementById('chkG1Almoco').checked = cfg.g1Almoco;
+      document.getElementById('chkG2Almoco').checked = cfg.g2Almoco;
+      document.getElementById('chkJantarAberto').checked = cfg.jantarAberto;
+      document.getElementById('chkG1Jantar').checked = cfg.g1Jantar;
+      document.getElementById('chkG2Jantar').checked = cfg.g2Jantar;
+      document.getElementById('chkBloqueado').checked = cfg.bloqueado;
+
+      const container = document.getElementById('mapaContent');
+      container.innerHTML = '';
+      const renderGrillCard = (title, turno, grill, isOpen) => {
+        const box = document.createElement('div');
+        box.className = 'grill-box';
+        if (!isOpen) {
+          box.innerHTML = `<h3>${title} <span class="chip chip-na">FECHADA / NA</span></h3><p class="text-xs text-stone-500">Sem necessidade neste turno.</p>`;
+          return box;
+        }
+        const stations = getStationsForGrill(grill, isSun);
+        if (turno === 'DIURNO' && grill === 'G1') stations.push({ id: 'PROD', name: 'Produção (Retaguarda)', role: 'PRODUCAO' });
+        let html = `<h3>${title} <span class="chip ${turno==='DIURNO'?'chip-diurno':'chip-noturno'}">${turno}</span></h3>`;
+        stations.forEach(s => {
+          const gKey = s.id === 'PROD' ? 'PROD' : grill;
+          const key = `${currentMapDate}|${turno}|${gKey}|${s.id}`;
+          const slot = state.alloc[key];
+          const tagHtml = slot ? (slot.tag==='FIXO'?'<span class="chip chip-ok">Fixo</span>':slot.tag==='xx'?'<span class="chip chip-ext">xx</span>':slot.tag==='1/2'?'<span class="chip chip-warn">1/2</span>':'<span class="chip chip-extra">x</span>') : '';
+          html += `<div class="station-row ${slot?'filled':'empty'} ${s.cordeiro?'cordeiro':''}">
+            <span class="station-name">${s.name}</span>
+            <span class="station-slot">
+              ${slot ? `<b>${slot.label}</b> ${tagHtml}` : `<span class="text-rose-400 text-xs">Vago</span>`}
+              ${isDev ? `<button type="button" class="px-2 py-0.5 rounded bg-rafain-surface border border-rafain-border text-xs" onclick="openSlotModal('${key}','${s.name}','${s.role}')">✎</button>` : ''}
+            </span>
+          </div>`;
+        });
+        box.innerHTML = html;
+        return box;
+      };
+      container.appendChild(renderGrillCard('☀️ Almoço — Churrasqueira 1', 'DIURNO', 'G1', cfg.g1Almoco));
+      container.appendChild(renderGrillCard('☀️ Almoço — Churrasqueira 2', 'DIURNO', 'G2', cfg.g2Almoco));
+      container.appendChild(renderGrillCard('🌙 Jantar — Churrasqueira 1', 'NOTURNO', 'G1', cfg.jantarAberto && cfg.g1Jantar));
+      container.appendChild(renderGrillCard('🌙 Jantar — Churrasqueira 2', 'NOTURNO', 'G2', cfg.jantarAberto && cfg.g2Jantar));
+    }
+
+    function openSlotModal(key, name, role) {
+      document.getElementById('sKey').value = key;
+      document.getElementById('modalSlotTitle').textContent = `Estação: ${name}`;
+      const sel = document.getElementById('sPerson');
+      sel.innerHTML = '';
+      const g1 = document.createElement('optgroup'); g1.label = 'Colaboradores';
+      state.colaboradores.filter(c => c.status === 'ATIVO').forEach(c => {
+        const o = document.createElement('option');
+        o.value = `C|${c.nome}`;
+        o.textContent = `${c.nome} (${c.turno})${isOnFolga(currentMapDate,c.id)?' [FOLGA]':''}${canDo(c,role,false)>0?' ✓':''}`;
+        g1.appendChild(o);
+      });
+      const g2 = document.createElement('optgroup'); g2.label = 'Extras Externos (xx)';
+      state.extras.forEach(e => { const o = document.createElement('option'); o.value = `E|${e.nome}`; o.textContent = e.nome; g2.appendChild(o); });
+      sel.appendChild(g1); sel.appendChild(g2);
+      document.getElementById('modalSlot').classList.add('open');
+    }
+    function saveSlot() {
+      const key = document.getElementById('sKey').value;
+      const label = document.getElementById('sPerson').value.split('|')[1];
+      state.alloc[key] = {
+        label,
+        tag: document.getElementById('sTag').value,
+        chegada: document.getElementById('sChegada').value,
+        intervalo: document.getElementById('sIntervalo').value.trim() || '1h',
+        saida: document.getElementById('sSaida').value
+      };
+      saveState(); closeModal('modalSlot'); renderMapa();
+    }
+    function clearSlot() { delete state.alloc[document.getElementById('sKey').value]; saveState(); closeModal('modalSlot'); renderMapa(); }
+
+    function getMonthDays(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const total = new Date(y, m, 0).getDate();
+      const days = [];
+      for (let d = 1; d <= total; d++) {
+        const dt = `${ym}-${String(d).padStart(2,'0')}`;
+        days.push({ d, dateStr: dt, dow: getDayOfWeek(dt) });
+      }
+      return days;
+    }
+    function shiftMonth(delta) {
+      const picker = document.getElementById('monthPicker');
+      const [y, m] = (picker.value || '2026-12').split('-').map(Number);
+      const dt = new Date(y, m - 1 + delta, 1);
+      picker.value = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+      renderEscalaMensal(); renderResumoMensal();
+    }
+    function blockAndClearDay(dateStr) {
+      if (!isDev) return;
+      state.dayConfig[dateStr] = Object.assign({}, getDefaultDayConfig(dateStr), { bloqueado: true });
+      delete state.folgas[dateStr];
+      saveState(); renderEscalaMensal(); renderMapa();
+    }
+    function openBlockDayModal() {
+      const ym = document.getElementById('monthPicker').value || '2027-01';
+      const picked = prompt('Data para BLOQUEAR folgas (AAAA-MM-DD):', ym === '2026-12' ? '2026-12-31' : `${ym}-01`);
+      if (!picked || !/^\d{4}-\d{2}-\d{2}$/.test(picked.trim())) return;
+      blockAndClearDay(picked.trim());
+    }
+    function generateMonthAuto() {
+      const ym = document.getElementById('monthPicker').value;
+      if (ym === '2026-12') return alert('Dezembro/2026 está travado (escala fechada). Avance para Janeiro/2027.');
+      const days = getMonthDays(ym);
+      days.forEach(dy => { delete state.folgas[dy.dateStr]; });
+      const weeks = []; let cur = [];
+      days.forEach(dy => { cur.push(dy); if (dy.dow === 0) { weeks.push(cur); cur = []; } });
+      if (cur.length) weeks.push(cur);
+      const active = state.colaboradores.filter(c => c.status === 'ATIVO');
+      weeks.forEach(week => {
+        active.forEach(c => {
+          let assigned = 0;
+          [c.folgaPri, c.folgaSec].forEach(pref => {
+            const dy = week.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado);
+            if (dy && assigned < 2 && !getFolgaStatus(dy.dateStr, c.id)) {
+              state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
+              state.folgas[dy.dateStr][c.id] = 'X';
+              assigned++;
+            }
+          });
+          while (assigned < 2) {
+            const cand = week.find(x => !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id));
+            if (!cand) break;
+            state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
+            state.folgas[cand.dateStr][c.id] = 'X';
+            assigned++;
+          }
+        });
+      });
+      saveState(); renderEscalaMensal(); renderResumoMensal();
+      showToast('Escala 5x2 Gerada', `Folgas geradas para ${ym}.`, 'success');
+    }
+    function toggleFolga(dateStr, colabId) {
+      if (!isDev) return;
+      const order = ['', 'X', 'FE', 'EX'];
+      const cur = getFolgaStatus(dateStr, colabId);
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      state.folgas[dateStr] = state.folgas[dateStr] || {};
+      if (next) state.folgas[dateStr][colabId] = next;
+      else delete state.folgas[dateStr][colabId];
+      saveState(); renderEscalaMensal(); renderResumoMensal();
+    }
+    function renderEscalaMensal() {
+      const ym = document.getElementById('monthPicker').value || '2026-12';
+      const days = getMonthDays(ym);
+      let html = `<table><thead><tr><th class="left min-w-[170px]">Colaborador</th><th>Turno</th>`;
+      days.forEach(dy => {
+        const blk = getDefaultDayConfig(dy.dateStr).bloqueado;
+        html += `<th class="${dy.dow===0?'sun-head':''} ${blk?'blocked-head':''}" onclick="toggleBlockDayHeader('${dy.dateStr}')">${dy.d}${blk?'🚫':''}<br><span style="font-size:10px;opacity:0.8;">${DIAS_SEM[dy.dow][0]}</span></th>`;
+      });
+      html += `</tr></thead><tbody>`;
+      state.colaboradores.filter(c => c.status === 'ATIVO').forEach(c => {
+        html += `<tr><td class="left font-bold text-white">${c.nome}</td><td><span class="chip ${c.turno==='DIURNO'?'chip-diurno':'chip-noturno'}">${c.turno==='DIURNO'?'D':'N'}</span></td>`;
+        days.forEach(dy => {
+          const st = getFolgaStatus(dy.dateStr, c.id);
+          const blk = getDefaultDayConfig(dy.dateStr).bloqueado;
+          const cls = st==='X'?'folga-x':st==='FE'?'folga-fe':st==='X_FORA'?'folga-fora':st==='EX'?'folga-ex':'';
+          const txt = st==='X_FORA'?'X*':st;
+          html += `<td class="folga-cell ${cls} ${dy.dow===0?'folga-sun':''} ${blk?'folga-blocked':''}" onclick="toggleFolga('${dy.dateStr}','${c.id}')">${txt}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById('escalaTableWrap').innerHTML = html;
+    }
+
+    function populateAbsenceSelect() {
+      document.getElementById('abs_colab').innerHTML = state.colaboradores.map(c => `<option value="${c.id}">${c.nome} (${c.turno})</option>`).join('');
+    }
+    function addAbsenceRange(e) {
+      e.preventDefault();
+      const colabId = document.getElementById('abs_colab').value;
+      const tipo = document.getElementById('abs_tipo').value;
+      const inicio = document.getElementById('abs_inicio').value;
+      const fim = document.getElementById('abs_fim').value;
+      if (!inicio || !fim || fim < inicio) return alert('Período inválido.');
+      const cur = new Date(inicio + 'T12:00:00');
+      const end = new Date(fim + 'T12:00:00');
+      let count = 0;
+      while (cur <= end) {
+        const ds = cur.toISOString().slice(0, 10);
+        state.folgas[ds] = state.folgas[ds] || {};
+        state.folgas[ds][colabId] = tipo;
+        count++; cur.setDate(cur.getDate() + 1);
+      }
+      saveState(); renderEscalaMensal(); renderResumoMensal();
+      showToast('Período Aplicado', `${count} dia(s) marcados.`, 'success');
+    }
+
+    function renderResumoMensal() {
+      const ym = document.getElementById('monthPicker').value || '2026-12';
+      const days = getMonthDays(ym);
+      document.getElementById('resumoMensalBody').innerHTML = state.colaboradores.filter(c => c.status === 'ATIVO').map(c => {
+        let f = 0, fe = 0, fora = 0, ex = 0, trab = 0;
+        days.forEach(dy => {
+          const st = getFolgaStatus(dy.dateStr, c.id);
+          if (st === 'X') f++;
+          else if (st === 'FE') fe++;
+          else if (st === 'X_FORA') fora++;
+          else if (st === 'EX') { ex++; trab++; }
+          else trab++;
+        });
+        return `<tr><td class="left font-bold text-white">${c.nome}</td><td>${c.turno}</td><td class="text-emerald-300 font-bold">${trab}</td><td class="text-amber-300 font-bold">${f}</td><td class="text-violet-300 font-bold">${fe}</td><td class="text-rose-300 font-bold">${fora}</td><td class="text-rafain-goldLight font-bold">${ex}</td></tr>`;
+      }).join('');
+    }
+
+    function renderAudit() {
+      const ym = document.getElementById('monthPicker').value || '2026-12';
+      const days = getMonthDays(ym);
+      const alerts = [];
+      const active = state.colaboradores.filter(c => c.status === 'ATIVO');
+      days.forEach(dy => {
+        const dOff = active.filter(c => c.turno === 'DIURNO' && isOnFolga(dy.dateStr, c.id)).length;
+        const nOff = active.filter(c => c.turno === 'NOTURNO' && isOnFolga(dy.dateStr, c.id)).length;
+        if (dOff >= 3) alerts.push({ type: 'err', msg: `${dy.dateStr}: ${dOff} DIURNO folgando juntos.` });
+        if (nOff >= 2) alerts.push({ type: 'warn', msg: `${dy.dateStr}: ${nOff} NOTURNO folgando juntos.` });
+      });
+      document.getElementById('auditSummary').innerHTML = alerts.length
+        ? alerts.map(a => `<div class="alert-item ${a.type==='err'?'alert-err':'alert-warn'}">${a.msg}</div>`).join('')
+        : `<div class="alert-item alert-ok">✅ Tudo dentro das regras neste mês.</div>`;
+    }
+
+    function fillRoleSelect(id) {
+      document.getElementById(id).innerHTML = `<option value="">—</option>` + FUNCOES.map(f => `<option value="${f}">${FUNCAO_LABEL[f]}</option>`).join('');
+    }
+    function fillDowSelect(id) {
+      document.getElementById(id).innerHTML = Object.keys(DIAS_MAP).map(k => `<option value="${k}">${k.toUpperCase()}</option>`).join('');
+    }
+    function renderColabs() {
+      document.getElementById('colabTbody').innerHTML = state.colaboradores.map(c => `
+        <tr>
+          <td class="left font-bold text-white">${c.nome}</td>
+          <td><span class="chip ${c.turno==='DIURNO'?'chip-diurno':'chip-noturno'}">${c.turno}</span></td>
+          <td>${FUNCAO_LABEL[c.f1]||'—'}</td><td>${FUNCAO_LABEL[c.f2]||'—'}</td><td>${FUNCAO_LABEL[c.f3]||'—'}</td>
+          <td>${c.horaIni||'08:00'}–${c.horaFim||'16:20'}</td>
+          <td>${c.folgaPri.toUpperCase()}</td><td>${c.folgaSec.toUpperCase()}</td>
+          <td class="left text-stone-400">${c.obs||''}</td>
+          <td><span class="chip ${c.status==='ATIVO'?'chip-ok':'chip-off'}">${c.status}</span></td>
+          <td><button type="button" onclick="editColab('${c.id}')" class="px-2.5 py-1 rounded bg-rafain-surface border border-rafain-border text-xs">Editar</button></td>
+        </tr>`).join('');
+    }
+    function openColabModal() { document.getElementById('cId').value=''; document.getElementById('cNome').value=''; document.getElementById('cObs').value=''; document.getElementById('modalColab').classList.add('open'); }
+    function editColab(id) {
+      const c = state.colaboradores.find(x => x.id === id);
+      document.getElementById('cId').value=c.id; document.getElementById('cNome').value=c.nome; document.getElementById('cTurno').value=c.turno;
+      document.getElementById('cStatus').value=c.status; document.getElementById('cF1').value=c.f1; document.getElementById('cF2').value=c.f2;
+      document.getElementById('cF3').value=c.f3; document.getElementById('cFolgaPri').value=c.folgaPri; document.getElementById('cFolgaSec').value=c.folgaSec;
+      document.getElementById('cRestr').value=c.restr||''; document.getElementById('cObs').value=c.obs||'';
+      document.getElementById('modalColab').classList.add('open');
+    }
+    function saveColab() {
+      const id = document.getElementById('cId').value;
+      const obj = {
+        id: id || ('c'+Date.now()), nome: document.getElementById('cNome').value.trim(),
+        turno: document.getElementById('cTurno').value, status: document.getElementById('cStatus').value,
+        f1: document.getElementById('cF1').value, f2: document.getElementById('cF2').value, f3: document.getElementById('cF3').value,
+        folgaPri: document.getElementById('cFolgaPri').value, folgaSec: document.getElementById('cFolgaSec').value,
+        horaIni: document.getElementById('cHoraIni').value, intervalo: document.getElementById('cIntervalo').value,
+        horaFim: document.getElementById('cHoraFim').value, metaH: Number(document.getElementById('cMetaH').value)||42,
+        restr: document.getElementById('cRestr').value, obs: document.getElementById('cObs').value.trim()
+      };
+      if (!obj.nome) return;
+      if (id) state.colaboradores = state.colaboradores.map(c => c.id === id ? obj : c);
+      else state.colaboradores.push(obj);
+      saveState(); closeModal('modalColab'); renderColabs();
+    }
+
+    function renderExtras() {
+      document.getElementById('extrasTbody').innerHTML = state.extras.map(e => `
+        <tr><td class="left font-bold text-white">${e.nome}</td><td>${FUNCAO_LABEL[e.f1]||'—'}</td><td>${FUNCAO_LABEL[e.f2]||'—'}</td><td>${FUNCAO_LABEL[e.f3]||'—'}</td>
+        <td>${e.chegada||'18:00'}</td><td>${e.intervalo||'1h'}</td><td>${e.saida||'23:00'}</td><td class="left">${e.obs||''}</td>
+        <td><button type="button" onclick="delExtra('${e.id}')" class="px-2 py-1 rounded bg-rose-950/60 text-rose-300 text-xs">Remover</button></td></tr>`).join('');
+    }
+    function openExtraModal() { document.getElementById('eId').value=''; document.getElementById('eNome').value=''; document.getElementById('eObs').value=''; document.getElementById('modalExtra').classList.add('open'); }
+    function saveExtra() {
+      const nome = document.getElementById('eNome').value.trim(); if (!nome) return;
+      state.extras.push({ id:'e'+Date.now(), nome, f1:document.getElementById('eF1').value, f2:document.getElementById('eF2').value, f3:document.getElementById('eF3').value, chegada:document.getElementById('eChegada').value, intervalo:document.getElementById('eIntervalo').value, saida:document.getElementById('eSaida').value, obs:document.getElementById('eObs').value.trim() });
+      saveState(); closeModal('modalExtra'); renderExtras();
+    }
+    function delExtra(id) { state.extras = state.extras.filter(e => e.id !== id); saveState(); renderExtras(); }
+
+    function renderRelacaoExtras() {
+      const dt = document.getElementById('relDate').value || currentMapDate;
+      const tf = document.getElementById('relTurno').value;
+      const rows = [];
+      Object.entries(state.alloc).forEach(([key, slot]) => {
+        if (!key.startsWith(dt+'|') || !slot || slot.tag === 'FIXO') return;
+        const [, turno, grill, station] = key.split('|');
+        if (tf !== 'ALL' && turno !== tf) return;
+        rows.push({ turno, station: `${grill} • ${station}`, nome: slot.label, tag: slot.tag, chegada: slot.chegada||'18:00', intervalo: slot.intervalo||'1h', saida: slot.saida||'23:00' });
+      });
+      document.getElementById('relacaoTbody').innerHTML = rows.length
+        ? rows.map(r => `<tr><td>${r.turno}</td><td>${r.station}</td><td class="left font-bold text-white">${r.nome}</td><td><span class="chip ${r.tag==='xx'?'chip-ext':'chip-extra'}">${r.tag}</span></td><td>${r.chegada}</td><td>${r.intervalo}</td><td>${r.saida}</td></tr>`).join('')
+        : `<tr><td colspan="7" class="text-stone-500">Nenhum extra lançado para este dia/turno.</td></tr>`;
+    }
+
+    function printShiftReport() {
+      const sel = document.getElementById('printShiftSelect').value;
+      const boxes = document.querySelectorAll('#mapaContent .grill-box');
+      boxes.forEach(b => {
+        const isD = b.textContent.includes('Almoço'); const isN = b.textContent.includes('Jantar');
+        b.style.display = sel==='ALL' ? '' : sel==='DIURNO' ? (isD?'':'none') : (isN?'':'none');
+      });
+      window.print();
+      boxes.forEach(b => b.style.display = '');
+    }
+    function toggleBlockDayHeader(dateStr) {
+      if (!isDev) return;
+      const cfg = getDefaultDayConfig(dateStr);
+      if (!cfg.bloqueado) { if (confirm(`Bloquear ${dateStr}?`)) blockAndClearDay(dateStr); }
+      else if (confirm(`Desbloquear ${dateStr}?`)) { state.dayConfig[dateStr] = Object.assign({}, cfg, { bloqueado: false }); saveState(); renderEscalaMensal(); renderMapa(); }
+    }
+    function updateSyncBadge() {
+      const b = document.getElementById('syncStatus');
+      if (!b) return;
+      if (state.gasUrl) {
+        b.textContent = '☁️ Sheets Configurado';
+        b.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-950/60 border border-emerald-500/40 text-emerald-300';
+      } else {
+        b.textContent = '💾 Local (Demo)';
+        b.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rafain-surface border border-rafain-border text-stone-300';
+      }
+    }
+    function saveGasUrl() {
+      state.gasUrl = document.getElementById('gasUrlInput').value.trim();
+      saveState(false);
+      updateSyncBadge();
+      showToast('URL Salva', 'Integração atualizada.', 'success');
+    }
+    async function syncToCloud(silent=false) {
+      if (!state.gasUrl) return;
+      try {
+        await fetch(state.gasUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state) });
+        if (!silent) showToast('Enviado', 'Dados enviados para a aba CloudBackup no Sheets.', 'success');
+      } catch (e) {
+        if (!silent) showToast('Erro ao Enviar', e.message || 'Falha na conexão.', 'warning');
+      }
+    }
+    async function syncFromCloud() {
+      if (!state.gasUrl) return alert('Informe a URL.');
+      try {
+        const res = await fetch(state.gasUrl);
+        const d = await res.json();
+        if (d && d.ok === false) {
+          showToast('Planilha Vazia', d.message || 'Nenhum backup encontrado na planilha. Clique em "Enviar para Planilha" primeiro.', 'warning');
+          return;
+        }
+        if (d && Array.isArray(d.colaboradores)) {
+          state = d;
+          if (!state.gasUrl) state.gasUrl = document.getElementById('gasUrlInput').value.trim();
+          saveState(false);
+          updateSyncBadge();
+          renderMapa();
+          renderEscalaMensal();
+          renderResumoMensal();
+          populateAbsenceSelect();
+          showToast('Sincronizado', 'Dados baixados do Sheets com sucesso.', 'success');
+        } else {
+          showToast('Aviso', 'Resposta inesperada da planilha.', 'warning');
+        }
+      } catch (e) {
+        showToast('Erro ao Baixar', e.message || 'Falha ao consultar o Apps Script.', 'warning');
+      }
+    }
+    function changeDevPass() { const np = document.getElementById('newDevPass').value.trim(); if (np.length < 4) return; state.devPass = np; saveState(); showToast('Senha Atualizada', 'Nova senha Dev salva.', 'success'); }
+    function resetDemoData() { if (!confirm('Restaurar dados iniciais?')) return; state = getInitialData(); seedDecemberFixedFolgas(state); saveState(false); location.reload(); }
+    function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = 'backup-escalas-rafain-v3.json'; a.click(); }
+    function exportScheduleCSV() {
+      const ym = document.getElementById('monthPicker').value || '2026-12';
+      const days = getMonthDays(ym);
+      const lines = [['Colaborador','Turno',...days.map(d=>String(d.d).padStart(2,'0'))].join(';')];
+      state.colaboradores.forEach(c => lines.push([c.nome, c.turno, ...days.map(d=>getFolgaStatus(d.dateStr,c.id))].join(';')));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'})); a.download = `Escala_Rafain_${ym}.csv`; a.click();
+    }
+
+    ['cF1','cF2','cF3','eF1','eF2','eF3'].forEach(fillRoleSelect);
+    ['cFolgaPri','cFolgaSec'].forEach(fillDowSelect);
+    document.getElementById('mapDate').value = currentMapDate;
+    document.getElementById('monthPicker').value = '2026-12';
+    document.getElementById('gasUrlInput').value = state.gasUrl || '';
+    updateSyncBadge();
+    renderMapa();
+    renderResumoMensal();
+    populateAbsenceSelect();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
