@@ -225,7 +225,7 @@
     <section id="tab-escala" class="tab-panel space-y-4">
       <div class="bg-rafain-card border border-rafain-border rounded-2xl p-5 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div class="text-sm sm:text-base font-bold text-white">🗓️ Escala de Revezamento — Folgas (Seg a Dom)</div>
+          <div class="text-sm sm:text-base font-bold text-white">🗓️ Escala de Revezamento — Folgas (Dom a Sáb)</div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <button type="button" onclick="shiftMonth(-1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rafain-surface border border-rafain-border">◀ Mês Ant.</button>
             <input type="month" id="monthPicker" onchange="renderEscalaMensal(); renderResumoMensal();" class="bg-rafain-dark border border-rafain-gold/40 rounded-xl px-3 py-1.5 text-xs font-bold text-rafain-goldLight outline-none">
@@ -237,7 +237,7 @@
           </div>
         </div>
         <p class="text-xs text-stone-400 mb-3">
-          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Segunda a Domingo</strong>. No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX → XEX</code> (<strong>XEX</strong> = folga + extra no mesmo dia, contando em ambos no resumo).
+          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Domingo a Sábado</strong>. No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX → XEX</code> (<strong>XEX</strong> = folga + extra no mesmo dia, contando em ambos no resumo).
         </p>
         <div class="table-wrap" id="escalaTableWrap"></div>
       </div>
@@ -839,7 +839,7 @@
       const sel = document.getElementById('sPerson');
       sel.innerHTML = '';
       const g1 = document.createElement('optgroup'); g1.label = 'Colaboradores';
-      state.colaboradores.filter(c => c.status === 'ATIVO').forEach(c => {
+      [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR')).forEach(c => {
         const o = document.createElement('option');
         o.value = `C|${c.nome}`;
         o.textContent = `${c.nome} (${c.turno})${isOnFolga(currentMapDate,c.id)?' [FOLGA]':''}${canDo(c,role,false)>0?' ✓':''}`;
@@ -944,6 +944,19 @@
       return true;
     }
 
+    function getPrevMonthTailDays(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const prevDate = new Date(y, m - 2, 1);
+      const pYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+      const prevDays = getMonthDays(pYm);
+      const tail = [];
+      for (let i = prevDays.length - 1; i >= 0; i--) {
+        tail.unshift(prevDays[i]);
+        if (prevDays[i].dow === 0) break;
+      }
+      return tail;
+    }
+
     function generateMonthAuto() {
       const ym = document.getElementById('monthPicker').value;
       if (ym === '2026-12') return alert('Dezembro/2026 está travado (escala fechada). Avance para Janeiro/2027.');
@@ -958,33 +971,44 @@
         else delete state.folgas[dy.dateStr];
       });
 
-      const weeks = []; let cur = [];
-      days.forEach(dy => { cur.push(dy); if (dy.dow === 0) { weeks.push(cur); cur = []; } });
+      // Semana oficial: Domingo (0) a Sábado (6), herdando o final do mês anterior
+      const prevTail = getPrevMonthTailDays(ym);
+      const combined = [...prevTail, ...days];
+      const weeks = [];
+      let cur = [];
+      combined.forEach(dy => {
+        cur.push(dy);
+        if (dy.dow === 6) { weeks.push(cur); cur = []; }
+      });
       if (cur.length) weeks.push(cur);
 
       const saturdays = days.filter(d => d.dow === 6 && !getDefaultDayConfig(d.dateStr).bloqueado);
       const sundays = days.filter(d => d.dow === 0 && !getDefaultDayConfig(d.dateStr).bloqueado);
-      const active = state.colaboradores.filter(c => c.status === 'ATIVO');
+      const active = [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
-      // 1. Folgas semanais 5x2 respeitando folgaPri (fixa), folgaSec (variável), conflitos e cobertura de função
+      // 1. Fechar semanas (incluindo a semana herdada do mês anterior) + distribuir folgas 5x2
       weeks.forEach(week => {
+        const monthDaysInWeek = week.filter(d => d.dateStr.startsWith(ym + '-'));
+        if (!monthDaysInWeek.length) return;
         active.forEach(c => {
           const existingOff = week.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
           let assigned = existingOff;
           [c.folgaPri, c.folgaSec].forEach(pref => {
             if (assigned >= 2) return;
-            const dy = week.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id));
-            if (dy && canGiveDayOffByRole(dy.dateStr, c)) {
+            const dy = monthDaysInWeek.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id));
+            if (dy && canGiveDayOffByRole(dy.dateStr, c) && countOffOnDate(dy.dateStr, c.turno) < (c.turno === 'NOTURNO' ? 2 : 3)) {
               state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
               state.folgas[dy.dateStr][c.id] = 'X';
               assigned++;
             }
           });
           while (assigned < 2) {
-            const cands = week
+            const cands = monthDaysInWeek
               .filter(x => !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id))
               .sort((a, b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno));
-            const cand = cands.find(x => canGiveDayOffByRole(x.dateStr, c)) || cands.find(x => !hasConflictOff(x.dateStr, c.id)) || cands[0];
+            const cand = cands.find(x => canGiveDayOffByRole(x.dateStr, c) && countOffOnDate(x.dateStr, c.turno) < (c.turno === 'NOTURNO' ? 2 : 3))
+              || cands.find(x => !hasConflictOff(x.dateStr, c.id))
+              || cands[0];
             if (!cand) break;
             state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
             state.folgas[cand.dateStr][c.id] = 'X';
@@ -1001,12 +1025,14 @@
         active.forEach(c => {
           if (sundays.some(s => isOnFolga(s.dateStr, c.id))) return;
           const sortedSuns = [...sundays].sort((a, b) => (sunLoad[a.dateStr] || 0) - (sunLoad[b.dateStr] || 0));
-          const targetSun = sortedSuns.find(s => canGiveDayOffByRole(s.dateStr, c)) || sortedSuns.find(s => !hasConflictOff(s.dateStr, c.id));
+          const targetSun = sortedSuns.find(s => canGiveDayOffByRole(s.dateStr, c) && countOffOnDate(s.dateStr, c.turno) < (c.turno === 'NOTURNO' ? 2 : 3));
           if (!targetSun) return;
 
-          const offDays = days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X');
-          const replaceable = offDays.find(d => d.dow !== DIAS_MAP[c.folgaPri]) || offDays[offDays.length - 1];
-          if (replaceable) delete state.folgas[replaceable.dateStr][c.id];
+          const offDays = days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== DIAS_MAP[c.folgaPri]);
+          const replaceable = offDays.sort((a, b) => countOffOnDate(b.dateStr, c.turno) - countOffOnDate(a.dateStr, c.turno))[0];
+          if (!replaceable) return;
+
+          delete state.folgas[replaceable.dateStr][c.id];
           state.folgas[targetSun.dateStr] = state.folgas[targetSun.dateStr] || {};
           state.folgas[targetSun.dateStr][c.id] = 'X';
           sunLoad[targetSun.dateStr] = (sunLoad[targetSun.dateStr] || 0) + 1;
@@ -1014,7 +1040,6 @@
       }
 
       // 3. Rodízio de Sábado: troca a folga secundária do dia mais cheio por um sábado
-      //    Preferência: Noturno trabalha no sábado (máx. 1 do NOTURNO por sábado e 1–2 do DIURNO)
       if (saturdays.length) {
         active.forEach(c => {
           if (saturdays.some(s => isOnFolga(s.dateStr, c.id))) return;
@@ -1025,7 +1050,6 @@
           });
           if (!targetSat) return;
 
-          // Troca apenas uma folga secundária (diferente de folgaPri e que não seja domingo) que esteja em dia mais cheio
           const offDays = days
             .filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== DIAS_MAP[c.folgaPri] && d.dow !== 0)
             .sort((a, b) => countOffOnDate(b.dateStr, c.turno) - countOffOnDate(a.dateStr, c.turno));
@@ -1039,7 +1063,7 @@
       }
 
       saveState(); renderEscalaMensal(); renderResumoMensal();
-      showToast('Escala 5x2 Gerada', `Folgas com rodízio de domingo/sábado e limite por função em ${ym}.`, 'success');
+      showToast('Escala 5x2 Gerada', `Semana Dom→Sáb herdada do mês anterior + rodízios aplicados em ${ym}.`, 'success');
     }
     function toggleFolga(dateStr, colabId) {
       if (!isDev) return;
@@ -1101,7 +1125,7 @@
     function renderResumoMensal() {
       const ym = document.getElementById('monthPicker').value || '2026-12';
       const days = getMonthDays(ym);
-      document.getElementById('resumoMensalBody').innerHTML = state.colaboradores.filter(c => c.status === 'ATIVO').map(c => {
+      document.getElementById('resumoMensalBody').innerHTML = [...state.colaboradores].filter(c => c.status === 'ATIVO').sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(c => {
         let f = 0, fe = 0, fora = 0, ex = 0, trab = 0;
         days.forEach(dy => {
           const st = getFolgaStatus(dy.dateStr, c.id);
@@ -1187,7 +1211,7 @@
       return totalH;
     }
     function renderColabs() {
-      document.getElementById('colabTbody').innerHTML = state.colaboradores.map(c => {
+      document.getElementById('colabTbody').innerHTML = [...state.colaboradores].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(c => {
         const cargaTxt = c.cargaSemH ? ` (${c.cargaSemH.toFixed(1)}h/${c.metaH||44}h)` : '';
         return `
         <tr>
