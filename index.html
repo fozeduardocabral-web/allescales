@@ -107,6 +107,8 @@
     td.folga-fe { background: rgba(139,92,246,0.22); color: #ddd6fe; }
     td.folga-fora { background: rgba(239,68,68,0.24); color: #fca5a5; }
     td.folga-ex { background: rgba(212,154,42,0.28); color: #F0C05A; }
+    td.folga-xex { background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(212,154,42,0.34)); color: #FDE68A; border: 1px dashed #F0C05A; }
+    .chip-xex { background: rgba(245,158,11,0.22); color: #FDE68A; border: 1px dashed #F0C05A; }
     td.folga-sun { background: rgba(212,154,42,0.08); }
     td.folga-blocked { background: repeating-linear-gradient(45deg, rgba(239,68,68,0.14), rgba(239,68,68,0.14) 4px, transparent 4px, transparent 8px); }
     th.sun-head { color: #F0C05A; }
@@ -235,7 +237,7 @@
           </div>
         </div>
         <p class="text-xs text-stone-400 mb-3">
-          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Segunda a Domingo</strong>. No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX</code>.
+          Dezembro/2026 permanece <strong>fechado</strong> por padrão. Semana oficial: <strong>Segunda a Domingo</strong>. No <strong>Modo Dev</strong>, clique em qualquer célula para alternar <code>· → X → FE → EX → XEX</code> (<strong>XEX</strong> = folga + extra no mesmo dia, contando em ambos no resumo).
         </p>
         <div class="table-wrap" id="escalaTableWrap"></div>
       </div>
@@ -451,11 +453,41 @@
             <option value="EMERGENCIA_ONLY">Só 1ª (emergência)</option>
           </select>
         </div>
-        <div class="grid grid-cols-4 gap-2">
-          <input type="time" id="cHoraIni" value="08:00" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
-          <input type="text" id="cIntervalo" value="1h" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
-          <input type="time" id="cHoraFim" value="16:20" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
-          <input type="number" id="cMetaH" value="42" class="bg-rafain-dark border border-rafain-border rounded-xl px-2 py-2 text-white">
+        <div class="bg-rafain-dark border border-rafain-border rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-rafain-gold">⏱️ Escala &amp; Calculadora de Carga Horária (E1 → S1 | E2 → S2)</span>
+            <label class="inline-flex items-center gap-1 text-[11px] text-stone-300">Meta/sem (h):
+              <input type="number" id="cMetaH" value="44" min="1" max="60" oninput="calcColabCarga()" class="w-14 bg-rafain-card border border-rafain-border rounded px-1.5 py-0.5 text-white text-center">
+            </label>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-[10px] text-stone-400 font-semibold text-center">
+            <span class="text-left">Modelo</span><span>Ent. 1</span><span>Saída 1</span><span>Ent. 2</span><span>Saída 2</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 items-center">
+            <span class="text-[11px] font-semibold text-stone-200">Semana (x4)</span>
+            <input type="time" id="cSemE1" value="08:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cSemS1" value="12:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cSemE2" value="13:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cSemS2" value="16:20" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 items-center">
+            <span class="text-[11px] font-semibold text-amber-300">Sábado (x1)</span>
+            <input type="time" id="cSabE1" value="08:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cSabS1" value="12:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cSabE2" value="13:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cSabS2" value="17:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 items-center">
+            <span class="text-[11px] font-semibold text-rafain-goldLight">Domingo (x1)</span>
+            <input type="time" id="cDomE1" value="09:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cDomS1" value="13:00" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cDomE2" value="" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+            <input type="time" id="cDomS2" value="" oninput="calcColabCarga()" class="bg-rafain-card border border-rafain-border rounded px-1.5 py-1 text-white">
+          </div>
+          <div id="cCargaResumo" class="text-[11px] pt-1 border-t border-rafain-border/60 flex flex-wrap justify-between gap-2 text-stone-300"></div>
+          <input type="hidden" id="cHoraIni" value="08:00">
+          <input type="hidden" id="cIntervalo" value="1h">
+          <input type="hidden" id="cHoraFim" value="16:20">
         </div>
         <input type="text" id="cObs" placeholder="Observação" class="w-full bg-rafain-dark border border-rafain-border rounded-xl px-3 py-2 text-white outline-none">
       </div>
@@ -672,7 +704,7 @@
     }
     function isOnFolga(dateStr, colabId) {
       const st = getFolgaStatus(dateStr, colabId);
-      return st === 'X' || st === 'FE' || st === 'X_FORA';
+      return st === 'X' || st === 'FE' || st === 'X_FORA' || st === 'XEX';
     }
     function canDo(person, roleNeeded, isAuto = false) {
       if (person.restr === 'NO_SUINOS' && roleNeeded === 'SUINOS') return 0;
@@ -710,10 +742,11 @@
       const cfg = getDefaultDayConfig(dateStr);
       const isSun = getDayOfWeek(dateStr) === 0;
       Object.keys(state.alloc).forEach(k => { if (k.startsWith(dateStr + '|')) delete state.alloc[k]; });
-      function fillShift(turno, g1, g2) {
-        const active = state.colaboradores.filter(c => c.status === 'ATIVO' && c.turno === turno && !isOnFolga(dateStr, c.id));
+      function fillShift(turno, g1, g2, combineAllShifts = false) {
+        const active = state.colaboradores.filter(c => c.status === 'ATIVO' && (combineAllShifts || c.turno === turno) && !isOnFolga(dateStr, c.id));
         const used = new Set();
         const stations = [];
+        // Preferência sempre para Churrasqueira 1 (G1) antes da Churrasqueira 2 (G2)
         if (g1) getStationsForGrill('G1', isSun).forEach(s => stations.push({ ...s, grill: 'G1' }));
         if (g2) getStationsForGrill('G2', isSun).forEach(s => stations.push({ ...s, grill: 'G2' }));
         if (turno === 'DIURNO') stations.push({ id: 'PROD', name: 'Produção (Retaguarda)', role: 'PRODUCAO', grill: 'PROD' });
@@ -726,8 +759,9 @@
           });
         }
       }
-      fillShift('DIURNO', cfg.g1Almoco, cfg.g2Almoco);
-      if (cfg.jantarAberto) fillShift('NOTURNO', cfg.g1Jantar, cfg.g2Jantar);
+      // No domingo só abre almoço: toda a equipe disponível (Diurno + Noturno) preenche as vagas do almoço
+      fillShift('DIURNO', cfg.g1Almoco, cfg.g2Almoco, isSun);
+      if (!isSun && cfg.jantarAberto) fillShift('NOTURNO', cfg.g1Jantar, cfg.g2Jantar, false);
       saveState();
       if (!silent) renderMapa();
     }
@@ -859,28 +893,98 @@
       if (!picked || !/^\d{4}-\d{2}-\d{2}$/.test(picked.trim())) return;
       blockAndClearDay(picked.trim());
     }
+    const CONFLICT_PAIRS = [['c5', 'c6']]; // Churrasqueiros noturnos não podem folgar juntos
+
+    function isChurrasqueiro(c) {
+      return c && (c.f1 === 'CHURRASQUEIRO' || c.f2 === 'CHURRASQUEIRO');
+    }
+
+    function hasConflictOff(dateStr, colabId) {
+      const dayMap = state.folgas[dateStr] || {};
+      const isOff = (id) => ['X', 'FE', 'X_FORA', 'XEX'].includes(dayMap[id]);
+      return CONFLICT_PAIRS.some(([a, b]) => {
+        if (colabId === a) return isOff(b);
+        if (colabId === b) return isOff(a);
+        return false;
+      });
+    }
+
+    function countOffOnDate(dateStr, turno = null) {
+      const dayMap = state.folgas[dateStr] || {};
+      return state.colaboradores.filter(c => {
+        if (c.status !== 'ATIVO') return false;
+        if (turno && c.turno !== turno) return false;
+        return ['X', 'FE', 'X_FORA', 'XEX'].includes(dayMap[c.id]);
+      }).length;
+    }
+
+    function countRoleOffOnDate(dateStr, role, turno = null) {
+      const dayMap = state.folgas[dateStr] || {};
+      return state.colaboradores.filter(c => {
+        if (c.status !== 'ATIVO') return false;
+        if (turno && c.turno !== turno) return false;
+        if (c.f1 !== role) return false;
+        return ['X', 'FE', 'X_FORA', 'XEX'].includes(dayMap[c.id]);
+      }).length;
+    }
+
+    function canGiveDayOffByRole(dateStr, colab) {
+      if (hasConflictOff(dateStr, colab.id)) return false;
+      const dow = getDayOfWeek(dateStr);
+      // Domingo: só almoço, equipe unida. Máximo 1 churrasqueiro folgando por domingo!
+      if (dow === 0 && isChurrasqueiro(colab)) {
+        const chOffSun = countRoleOffOnDate(dateStr, 'CHURRASQUEIRO', null);
+        if (chOffSun >= 1) return false;
+      }
+      // Dias de semana / sábado: mantém pelo menos 1 da função primária no turno
+      const totalInRoleTurno = state.colaboradores.filter(c => c.status === 'ATIVO' && c.turno === colab.turno && c.f1 === colab.f1).length;
+      if (totalInRoleTurno > 1 && countRoleOffOnDate(dateStr, colab.f1, colab.turno) >= totalInRoleTurno - 1) {
+        return false;
+      }
+      return true;
+    }
+
     function generateMonthAuto() {
       const ym = document.getElementById('monthPicker').value;
       if (ym === '2026-12') return alert('Dezembro/2026 está travado (escala fechada). Avance para Janeiro/2027.');
       const days = getMonthDays(ym);
-      days.forEach(dy => { delete state.folgas[dy.dateStr]; });
+      days.forEach(dy => {
+        const curMap = state.folgas[dy.dateStr] || {};
+        const kept = {};
+        Object.entries(curMap).forEach(([cid, st]) => {
+          if (st === 'FE' || st === 'X_FORA') kept[cid] = st;
+        });
+        if (Object.keys(kept).length) state.folgas[dy.dateStr] = kept;
+        else delete state.folgas[dy.dateStr];
+      });
+
       const weeks = []; let cur = [];
       days.forEach(dy => { cur.push(dy); if (dy.dow === 0) { weeks.push(cur); cur = []; } });
       if (cur.length) weeks.push(cur);
+
+      const saturdays = days.filter(d => d.dow === 6 && !getDefaultDayConfig(d.dateStr).bloqueado);
+      const sundays = days.filter(d => d.dow === 0 && !getDefaultDayConfig(d.dateStr).bloqueado);
       const active = state.colaboradores.filter(c => c.status === 'ATIVO');
+
+      // 1. Folgas semanais 5x2 respeitando folgaPri (fixa), folgaSec (variável), conflitos e cobertura de função
       weeks.forEach(week => {
         active.forEach(c => {
-          let assigned = 0;
+          const existingOff = week.filter(dy => isOnFolga(dy.dateStr, c.id)).length;
+          let assigned = existingOff;
           [c.folgaPri, c.folgaSec].forEach(pref => {
-            const dy = week.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado);
-            if (dy && assigned < 2 && !getFolgaStatus(dy.dateStr, c.id)) {
+            if (assigned >= 2) return;
+            const dy = week.find(x => x.dow === DIAS_MAP[pref] && !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id));
+            if (dy && canGiveDayOffByRole(dy.dateStr, c)) {
               state.folgas[dy.dateStr] = state.folgas[dy.dateStr] || {};
               state.folgas[dy.dateStr][c.id] = 'X';
               assigned++;
             }
           });
           while (assigned < 2) {
-            const cand = week.find(x => !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id));
+            const cands = week
+              .filter(x => !getDefaultDayConfig(x.dateStr).bloqueado && !getFolgaStatus(x.dateStr, c.id))
+              .sort((a, b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno));
+            const cand = cands.find(x => canGiveDayOffByRole(x.dateStr, c)) || cands.find(x => !hasConflictOff(x.dateStr, c.id)) || cands[0];
             if (!cand) break;
             state.folgas[cand.dateStr] = state.folgas[cand.dateStr] || {};
             state.folgas[cand.dateStr][c.id] = 'X';
@@ -888,12 +992,58 @@
           }
         });
       });
+
+      // 2. Garantir 1 domingo de folga no mês por colaborador, substituindo a folga variável (nunca a fixa)
+      if (sundays.length) {
+        const sunLoad = {};
+        sundays.forEach(s => { sunLoad[s.dateStr] = countOffOnDate(s.dateStr); });
+
+        active.forEach(c => {
+          if (sundays.some(s => isOnFolga(s.dateStr, c.id))) return;
+          const sortedSuns = [...sundays].sort((a, b) => (sunLoad[a.dateStr] || 0) - (sunLoad[b.dateStr] || 0));
+          const targetSun = sortedSuns.find(s => canGiveDayOffByRole(s.dateStr, c)) || sortedSuns.find(s => !hasConflictOff(s.dateStr, c.id));
+          if (!targetSun) return;
+
+          const offDays = days.filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X');
+          const replaceable = offDays.find(d => d.dow !== DIAS_MAP[c.folgaPri]) || offDays[offDays.length - 1];
+          if (replaceable) delete state.folgas[replaceable.dateStr][c.id];
+          state.folgas[targetSun.dateStr] = state.folgas[targetSun.dateStr] || {};
+          state.folgas[targetSun.dateStr][c.id] = 'X';
+          sunLoad[targetSun.dateStr] = (sunLoad[targetSun.dateStr] || 0) + 1;
+        });
+      }
+
+      // 3. Rodízio de Sábado: troca a folga secundária do dia mais cheio por um sábado
+      //    Preferência: Noturno trabalha no sábado (máx. 1 do NOTURNO por sábado e 1–2 do DIURNO)
+      if (saturdays.length) {
+        active.forEach(c => {
+          if (saturdays.some(s => isOnFolga(s.dateStr, c.id))) return;
+          const sortedSats = [...saturdays].sort((a, b) => countOffOnDate(a.dateStr, c.turno) - countOffOnDate(b.dateStr, c.turno));
+          const targetSat = sortedSats.find(s => {
+            const maxShift = c.turno === 'NOTURNO' ? 1 : 2;
+            return countOffOnDate(s.dateStr, c.turno) < maxShift && canGiveDayOffByRole(s.dateStr, c);
+          });
+          if (!targetSat) return;
+
+          // Troca apenas uma folga secundária (diferente de folgaPri e que não seja domingo) que esteja em dia mais cheio
+          const offDays = days
+            .filter(d => (state.folgas[d.dateStr]?.[c.id]) === 'X' && d.dow !== DIAS_MAP[c.folgaPri] && d.dow !== 0)
+            .sort((a, b) => countOffOnDate(b.dateStr, c.turno) - countOffOnDate(a.dateStr, c.turno));
+          const replaceable = offDays[0];
+          if (!replaceable) return;
+
+          delete state.folgas[replaceable.dateStr][c.id];
+          state.folgas[targetSat.dateStr] = state.folgas[targetSat.dateStr] || {};
+          state.folgas[targetSat.dateStr][c.id] = 'X';
+        });
+      }
+
       saveState(); renderEscalaMensal(); renderResumoMensal();
-      showToast('Escala 5x2 Gerada', `Folgas geradas para ${ym}.`, 'success');
+      showToast('Escala 5x2 Gerada', `Folgas com rodízio de domingo/sábado e limite por função em ${ym}.`, 'success');
     }
     function toggleFolga(dateStr, colabId) {
       if (!isDev) return;
-      const order = ['', 'X', 'FE', 'EX'];
+      const order = ['', 'X', 'FE', 'EX', 'XEX'];
       const cur = getFolgaStatus(dateStr, colabId);
       const next = order[(order.indexOf(cur) + 1) % order.length];
       state.folgas[dateStr] = state.folgas[dateStr] || {};
@@ -915,7 +1065,7 @@
         days.forEach(dy => {
           const st = getFolgaStatus(dy.dateStr, c.id);
           const blk = getDefaultDayConfig(dy.dateStr).bloqueado;
-          const cls = st==='X'?'folga-x':st==='FE'?'folga-fe':st==='X_FORA'?'folga-fora':st==='EX'?'folga-ex':'';
+          const cls = st==='X'?'folga-x':st==='FE'?'folga-fe':st==='X_FORA'?'folga-fora':st==='EX'?'folga-ex':st==='XEX'?'folga-xex':'';
           const txt = st==='X_FORA'?'X*':st;
           html += `<td class="folga-cell ${cls} ${dy.dow===0?'folga-sun':''} ${blk?'folga-blocked':''}" onclick="toggleFolga('${dy.dateStr}','${c.id}')">${txt}</td>`;
         });
@@ -959,6 +1109,7 @@
           else if (st === 'FE') fe++;
           else if (st === 'X_FORA') fora++;
           else if (st === 'EX') { ex++; trab++; }
+          else if (st === 'XEX') { f++; ex++; trab++; }
           else trab++;
         });
         return `<tr><td class="left font-bold text-white">${c.nome}</td><td>${c.turno}</td><td class="text-emerald-300 font-bold">${trab}</td><td class="text-amber-300 font-bold">${f}</td><td class="text-violet-300 font-bold">${fe}</td><td class="text-rose-300 font-bold">${fora}</td><td class="text-rafain-goldLight font-bold">${ex}</td></tr>`;
@@ -975,6 +1126,13 @@
         const nOff = active.filter(c => c.turno === 'NOTURNO' && isOnFolga(dy.dateStr, c.id)).length;
         if (dOff >= 3) alerts.push({ type: 'err', msg: `${dy.dateStr}: ${dOff} DIURNO folgando juntos.` });
         if (nOff >= 2) alerts.push({ type: 'warn', msg: `${dy.dateStr}: ${nOff} NOTURNO folgando juntos.` });
+        CONFLICT_PAIRS.forEach(([a, b]) => {
+          if (isOnFolga(dy.dateStr, a) && isOnFolga(dy.dateStr, b)) {
+            const na = state.colaboradores.find(x => x.id === a)?.nome || a;
+            const nb = state.colaboradores.find(x => x.id === b)?.nome || b;
+            alerts.push({ type: 'err', msg: `${dy.dateStr}: Conflito de dupla — ${na} e ${nb} folgando juntos.` });
+          }
+        });
       });
       document.getElementById('auditSummary').innerHTML = alerts.length
         ? alerts.map(a => `<div class="alert-item ${a.type==='err'?'alert-err':'alert-warn'}">${a.msg}</div>`).join('')
@@ -987,37 +1145,114 @@
     function fillDowSelect(id) {
       document.getElementById(id).innerHTML = Object.keys(DIAS_MAP).map(k => `<option value="${k}">${k.toUpperCase()}</option>`).join('');
     }
+    function diffMin(t1, t2) {
+      if (!t1 || !t2) return 0;
+      const [h1, m1] = t1.split(':').map(Number);
+      const [h2, m2] = t2.split(':').map(Number);
+      let d = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (d < 0) d += 24 * 60;
+      return d;
+    }
+    function calcDayMin(prefix) {
+      const e1 = document.getElementById(prefix + 'E1')?.value || '';
+      const s1 = document.getElementById(prefix + 'S1')?.value || '';
+      const e2 = document.getElementById(prefix + 'E2')?.value || '';
+      const s2 = document.getElementById(prefix + 'S2')?.value || '';
+      return diffMin(e1, s1) + diffMin(e2, s2);
+    }
+    function fmtHM(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h${String(m).padStart(2, '0')}`;
+    }
+    function calcColabCarga() {
+      const semMin = calcDayMin('cSem');
+      const sabMin = calcDayMin('cSab');
+      const domMin = calcDayMin('cDom');
+      const totalMin = (semMin * 4) + sabMin + domMin; // 5x2: ex. 4 sem + sáb + dom ou equivalente
+      const metaH = Number(document.getElementById('cMetaH')?.value) || 44;
+      const totalH = totalMin / 60;
+      const ok = totalH <= metaH + 0.01;
+      const el = document.getElementById('cCargaResumo');
+      if (el) {
+        el.innerHTML = `<span>Sem: <b>${fmtHM(semMin)}</b> • Sáb: <b>${fmtHM(sabMin)}</b> • Dom: <b>${fmtHM(domMin)}</b></span>` +
+          `<span class="${ok ? 'text-emerald-300' : 'text-rose-300'} font-bold">Total: ${fmtHM(totalMin)} / ${metaH}h ${ok ? '✅' : '⚠️ Estourou'}</span>`;
+      }
+      const hi = document.getElementById('cSemE1')?.value || '08:00';
+      const hf = document.getElementById('cSemS2')?.value || document.getElementById('cSemS1')?.value || '16:20';
+      const intv = diffMin(document.getElementById('cSemS1')?.value, document.getElementById('cSemE2')?.value);
+      if (document.getElementById('cHoraIni')) document.getElementById('cHoraIni').value = hi;
+      if (document.getElementById('cHoraFim')) document.getElementById('cHoraFim').value = hf;
+      if (document.getElementById('cIntervalo')) document.getElementById('cIntervalo').value = intv > 0 ? fmtHM(intv) : '0h';
+      return totalH;
+    }
     function renderColabs() {
-      document.getElementById('colabTbody').innerHTML = state.colaboradores.map(c => `
+      document.getElementById('colabTbody').innerHTML = state.colaboradores.map(c => {
+        const cargaTxt = c.cargaSemH ? ` (${c.cargaSemH.toFixed(1)}h/${c.metaH||44}h)` : '';
+        return `
         <tr>
           <td class="left font-bold text-white">${c.nome}</td>
           <td><span class="chip ${c.turno==='DIURNO'?'chip-diurno':'chip-noturno'}">${c.turno}</span></td>
           <td>${FUNCAO_LABEL[c.f1]||'—'}</td><td>${FUNCAO_LABEL[c.f2]||'—'}</td><td>${FUNCAO_LABEL[c.f3]||'—'}</td>
-          <td>${c.horaIni||'08:00'}–${c.horaFim||'16:20'}</td>
+          <td>${c.horaIni||'08:00'}–${c.horaFim||'16:20'}${cargaTxt}</td>
           <td>${c.folgaPri.toUpperCase()}</td><td>${c.folgaSec.toUpperCase()}</td>
           <td class="left text-stone-400">${c.obs||''}</td>
           <td><span class="chip ${c.status==='ATIVO'?'chip-ok':'chip-off'}">${c.status}</span></td>
           <td><button type="button" onclick="editColab('${c.id}')" class="px-2.5 py-1 rounded bg-rafain-surface border border-rafain-border text-xs">Editar</button></td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
     }
-    function openColabModal() { document.getElementById('cId').value=''; document.getElementById('cNome').value=''; document.getElementById('cObs').value=''; document.getElementById('modalColab').classList.add('open'); }
+    function openColabModal() {
+      document.getElementById('cId').value=''; document.getElementById('cNome').value=''; document.getElementById('cObs').value='';
+      document.getElementById('cSemE1').value='08:00'; document.getElementById('cSemS1').value='12:00'; document.getElementById('cSemE2').value='13:00'; document.getElementById('cSemS2').value='16:20';
+      document.getElementById('cSabE1').value='08:00'; document.getElementById('cSabS1').value='12:00'; document.getElementById('cSabE2').value='13:00'; document.getElementById('cSabS2').value='17:00';
+      document.getElementById('cDomE1').value='09:00'; document.getElementById('cDomS1').value='13:00'; document.getElementById('cDomE2').value=''; document.getElementById('cDomS2').value='';
+      document.getElementById('cMetaH').value='44';
+      calcColabCarga();
+      document.getElementById('modalColab').classList.add('open');
+    }
     function editColab(id) {
       const c = state.colaboradores.find(x => x.id === id);
       document.getElementById('cId').value=c.id; document.getElementById('cNome').value=c.nome; document.getElementById('cTurno').value=c.turno;
       document.getElementById('cStatus').value=c.status; document.getElementById('cF1').value=c.f1; document.getElementById('cF2').value=c.f2;
       document.getElementById('cF3').value=c.f3; document.getElementById('cFolgaPri').value=c.folgaPri; document.getElementById('cFolgaSec').value=c.folgaSec;
       document.getElementById('cRestr').value=c.restr||''; document.getElementById('cObs').value=c.obs||'';
+      const esc = c.escalaHorarios || {};
+      document.getElementById('cSemE1').value = esc.semE1 || c.horaIni || '08:00';
+      document.getElementById('cSemS1').value = esc.semS1 || '12:00';
+      document.getElementById('cSemE2').value = esc.semE2 || '13:00';
+      document.getElementById('cSemS2').value = esc.semS2 || c.horaFim || '16:20';
+      document.getElementById('cSabE1').value = esc.sabE1 || '08:00';
+      document.getElementById('cSabS1').value = esc.sabS1 || '12:00';
+      document.getElementById('cSabE2').value = esc.sabE2 || '13:00';
+      document.getElementById('cSabS2').value = esc.sabS2 || '17:00';
+      document.getElementById('cDomE1').value = esc.domE1 || '09:00';
+      document.getElementById('cDomS1').value = esc.domS1 || '13:00';
+      document.getElementById('cDomE2').value = esc.domE2 || '';
+      document.getElementById('cDomS2').value = esc.domS2 || '';
+      document.getElementById('cMetaH').value = c.metaH || 44;
+      calcColabCarga();
       document.getElementById('modalColab').classList.add('open');
     }
     function saveColab() {
       const id = document.getElementById('cId').value;
+      const totalH = calcColabCarga();
       const obj = {
         id: id || ('c'+Date.now()), nome: document.getElementById('cNome').value.trim(),
         turno: document.getElementById('cTurno').value, status: document.getElementById('cStatus').value,
         f1: document.getElementById('cF1').value, f2: document.getElementById('cF2').value, f3: document.getElementById('cF3').value,
         folgaPri: document.getElementById('cFolgaPri').value, folgaSec: document.getElementById('cFolgaSec').value,
         horaIni: document.getElementById('cHoraIni').value, intervalo: document.getElementById('cIntervalo').value,
-        horaFim: document.getElementById('cHoraFim').value, metaH: Number(document.getElementById('cMetaH').value)||42,
+        horaFim: document.getElementById('cHoraFim').value, metaH: Number(document.getElementById('cMetaH').value)||44,
+        cargaSemH: totalH,
+        escalaHorarios: {
+          semE1: document.getElementById('cSemE1').value, semS1: document.getElementById('cSemS1').value,
+          semE2: document.getElementById('cSemE2').value, semS2: document.getElementById('cSemS2').value,
+          sabE1: document.getElementById('cSabE1').value, sabS1: document.getElementById('cSabS1').value,
+          sabE2: document.getElementById('cSabE2').value, sabS2: document.getElementById('cSabS2').value,
+          domE1: document.getElementById('cDomE1').value, domS1: document.getElementById('cDomS1').value,
+          domE2: document.getElementById('cDomE2').value, domS2: document.getElementById('cDomS2').value,
+        },
         restr: document.getElementById('cRestr').value, obs: document.getElementById('cObs').value.trim()
       };
       if (!obj.nome) return;
